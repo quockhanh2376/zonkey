@@ -252,6 +252,53 @@ void TelexEngine::FallbackToRaw() {
 }
 
 // ---------------------------------------------------------------------------
+// ApplyDictionary – từ điển gõ kỹ thuật.
+// Tra cụm chữ cái ASCII cuối cùng của _buffer (phím gốc, không phân biệt hoa
+// thường). Nếu có trong từ điển: phần đứng trước cụm đó được replay lại như
+// bình thường (vd "tôi/"), còn cụm đó xuất ra đúng như đã gõ.
+// ---------------------------------------------------------------------------
+bool TelexEngine::ApplyDictionary() {
+    if (!OnDictLookup || inputMethod != InputMethod::Telex) return false;
+
+    int start = _bufferCount;
+    while (start > 0 && IsAlpha(_buffer[start - 1].raw)) start--;
+    int runLen = _bufferCount - start;
+    if (runLen < 1) return false;
+
+    wchar_t word[MAX_BUFFER];
+    for (int i = 0; i < runLen; i++) word[i] = ToLowerViet(_buffer[start + i].raw);
+    word[runLen] = L'\0';
+    if (!OnDictLookup(word, runLen)) return false;
+
+    // Lưu phím gốc và trạng thái màn hình (ResetState sẽ xoá cả hai).
+    MyKey keys[MAX_BUFFER];
+    int keyCount = _bufferCount;
+    for (int i = 0; i < keyCount; i++) keys[i] = _buffer[i];
+
+    wchar_t lastOutput[MAX_BUFFER];
+    int lastOutputLen = _lastOutputLen;
+    for (int i = 0; i < lastOutputLen; i++) lastOutput[i] = _lastOutput[i];
+
+    ResetState();
+    for (int i = 0; i < start; i++) ReplayKey(keys[i].raw);
+    for (int i = start; i < keyCount && _textLen < MAX_BUFFER - 1; i++) {
+        _text[_textLen++] = keys[i].raw;
+    }
+    _text[_textLen] = L'\0';
+
+    for (int i = 0; i < keyCount; i++) _buffer[i] = keys[i];
+    _bufferCount = keyCount;
+    _toneIndex = -1;
+
+    _lastOutputLen = lastOutputLen;
+    for (int i = 0; i < lastOutputLen; i++) _lastOutput[i] = lastOutput[i];
+    _lastOutput[_lastOutputLen] = L'\0';
+
+    UpdateScreen(_text, _textLen);
+    return true;
+}
+
+// ---------------------------------------------------------------------------
 // Lọc thô tiếng Anh (dùng cho tính năng Auto Restore)
 // ---------------------------------------------------------------------------
 static bool IsLikelyEnglishWord(const wchar_t* text, int len) {
@@ -1244,6 +1291,12 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
                 }
             }
 
+            // --- TỪ ĐIỂN GÕ KỸ THUẬT (sau macro, trước auto restore) ---
+            if (ApplyDictionary()) {
+                CommitWord();
+                return;
+            }
+
             if (autoRestoreEnabled) {
                 // --- TÍNH NĂNG 1: RESTORE ON SPACE ---
                 // Kiểm tra xem từ hiện tại có dấu tiếng Việt không
@@ -1312,6 +1365,8 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
                     return;
                 }
             }
+            // --- TỪ ĐIỂN GÕ KỸ THUẬT: từ kết thúc tại đây, dấu câu bắt đầu từ mới ---
+            if (ApplyDictionary()) CommitWord();
         }
         // Fall through to put punctuation into buffer, maintaining 1-1 backspace mapping
     }

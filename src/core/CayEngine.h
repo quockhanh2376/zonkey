@@ -45,6 +45,11 @@ public:
     typedef const wchar_t* (*MacroLookupFunc)(const wchar_t* input);
     MacroLookupFunc OnMacroLookup = nullptr;
 
+    // Từ điển gõ kỹ thuật: `word` là chuỗi phím gốc của từ vừa gõ (chữ thường a-z,
+    // null-terminated). Trả về true thì engine giữ nguyên chữ người dùng đã gõ.
+    typedef bool (*DictLookupFunc)(const wchar_t* word, int len);
+    DictLookupFunc OnDictLookup = nullptr;
+
     InjectTextFunc OnInjectText = nullptr;
 
     bool autoRestoreEnabled = true;
@@ -105,6 +110,10 @@ private:
 
     // Revert về input ASCII thô (fallback tiếng Anh).
     void FallbackToRaw();
+
+    // Nếu cụm chữ cái cuối của từ đang gõ có trong từ điển (OnDictLookup),
+    // hiển thị lại đúng các phím đã gõ cho cụm đó. Trả về true nếu đã áp dụng.
+    bool ApplyDictionary();
 
     // Kiểm tra xem buffer hiện tại có trông giống từ tiếng Anh không
     // và nên bypass xử lý tiếng Việt.

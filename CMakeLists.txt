@@ -152,6 +152,15 @@ if(WIN32)
         kernel32.lib user32.lib gdi32.lib shell32.lib advapi32.lib comctl32.lib comdlg32.lib
     )
 
+    # -----------------------------------------------------------------------
+    # Tests (zonkey-tests.exe) - console program, exit code 0 = pass
+    # -----------------------------------------------------------------------
+    add_executable(zonkey-tests ${CORE_SOURCES} tests/zonkey_tests.cpp)
+    target_include_directories(zonkey-tests PRIVATE src/core src/platform/windows/full)
+    target_compile_options(zonkey-tests PRIVATE /W3 /EHsc /utf-8 /DUNICODE /D_UNICODE)
+    enable_testing()
+    add_test(NAME zonkey-tests COMMAND zonkey-tests)
+
 elseif(APPLE)
     set(PLATFORM_SOURCES
         src/platform/macos/AppDelegate.mm

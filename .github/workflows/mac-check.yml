@@ -1,0 +1,24 @@
+name: macOS build check
+
+# Chỉ kiểm tra bản macOS còn biên dịch được (không phát hành gì).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/core/**'
+      - 'src/platform/macos/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/mac-check.yml'
+  workflow_dispatch:
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build macOS app (Intel + Apple Silicon)
+        run: |
+          cmake -B build -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET="11.0"
+          cmake --build build --config Release

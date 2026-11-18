@@ -104,12 +104,39 @@ namespace CayIME {
     statusItem.menu = menu;
 }
 
+// Icon thanh menu giống bản Windows: một chữ cái trên ô nền tối bo góc
+// (nền tối để chữ trắng vẫn đọc được khi thanh menu sáng).
+// V xanh lá = đang gõ tiếng Việt, E trắng = tiếng Anh. Chữ to hơn chữ thanh menu ~15%.
+- (NSImage *)menuBarIconWithLetter:(NSString *)letter color:(NSColor *)color {
+    NSImage *image = [NSImage imageWithSize:NSMakeSize(18, 18) flipped:NO drawingHandler:^BOOL(NSRect rect) {
+        [[NSColor colorWithCalibratedWhite:0.125 alpha:1.0] setFill];
+        [[NSBezierPath bezierPathWithRoundedRect:rect xRadius:4 yRadius:4] fill];
+
+        NSFont *font = [NSFont boldSystemFontOfSize:16];
+        NSAttributedString *s = [[NSAttributedString alloc] initWithString:letter attributes:@{
+            NSFontAttributeName: font,
+            NSForegroundColorAttributeName: color
+        }];
+        // drawAtPoint đặt đường chân chữ ở y - descender; căn giữa theo chiều cao chữ hoa.
+        CGFloat x = (rect.size.width - s.size.width) / 2;
+        CGFloat y = (rect.size.height - font.capHeight) / 2 + font.descender;
+        [s drawAtPoint:NSMakePoint(x, y)];
+        return YES;
+    }];
+    image.template = NO; // giữ màu, không để macOS tô lại thành đen/trắng
+    return image;
+}
+
 - (void)updateIcon {
-    NSString *text = CayIME::g_enabled ? @"Cay: V" : @"Cay: E";
+    NSImage *icon = CayIME::g_enabled
+        ? [self menuBarIconWithLetter:@"V" color:[NSColor colorWithCalibratedRed:0.0 green:0.86 blue:0.35 alpha:1.0]]
+        : [self menuBarIconWithLetter:@"E" color:[NSColor whiteColor]];
     if (statusItem.button) {
-        statusItem.button.title = text;
+        statusItem.button.title = @"";
+        statusItem.button.image = icon;
     } else {
-        statusItem.title = text;
+        statusItem.title = @"";
+        statusItem.image = icon;
     }
 }
 

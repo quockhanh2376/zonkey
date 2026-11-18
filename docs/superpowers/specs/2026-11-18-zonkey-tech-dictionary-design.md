@@ -41,6 +41,11 @@ Ví dụ gõ `hoom qua tooi mowis download 1 app tuwf google` phải ra
 dòng bắt đầu bằng `#` là ghi chú, dòng trống bỏ qua. Nạp một lần khi app khởi động;
 sửa file xong thì khởi động lại app. Không có file thì tính năng tắt, app chạy như cũ.
 
+**Từ điển riêng.** (Bổ sung sau khi duyệt, ngày 2026-11-18.) Nếu có file
+`zonkey-dict-user.txt` cạnh `zonkey.exe`, các từ trong đó được cộng thêm vào danh sách.
+File này không nằm trong repo và không bị bản build ghi đè, dành cho tên riêng, tên
+máy, tên công ty của người dùng.
+
 **Luật tra.** So chuỗi phím gốc của từ đang gõ với từ điển, không phân biệt hoa thường.
 Khớp thì xuất đúng chữ người dùng đã gõ (giữ nguyên hoa thường: `Test`, `TEST`).
 

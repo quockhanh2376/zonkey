@@ -13,8 +13,14 @@ void LoadFromText(const std::string& utf8);
 // Đọc file tại `path`. Không đọc được thì danh sách rỗng (tính năng tắt).
 void LoadFromFile(const std::wstring& path);
 
-// zonkey-dict.txt nằm cạnh file chạy.
+// Thêm các từ trong file tại `path` vào danh sách hiện tại. Không có file thì thôi.
+void AddFromFile(const std::wstring& path);
+
+// zonkey-dict.txt nằm cạnh file chạy: danh sách kèm sẵn, bị ghi đè khi cập nhật app.
 std::wstring DefaultPath();
+
+// zonkey-dict-user.txt nằm cạnh file chạy: từ riêng của người dùng, app không ghi đè.
+std::wstring UserPath();
 
 // Khớp chữ ký Cay::TelexEngine::DictLookupFunc. `word` là chữ thường a-z.
 bool Contains(const wchar_t* word, int len);

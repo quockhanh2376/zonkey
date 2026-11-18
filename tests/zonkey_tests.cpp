@@ -113,6 +113,30 @@ static void TestLoader() {
     TechDictionary::LoadFromText("max");
     TechDictionary::LoadFromFile(L"Z:\\no\\such\\zonkey-dict.txt");
     CHECK_EQ(TechDictionary::Count(), 0);                    // missing file = feature off
+
+    TechDictionary::LoadFromText("max\n");
+    TechDictionary::AddFromFile(L"Z:\\no\\such\\zonkey-dict-user.txt");
+    CHECK_EQ(TechDictionary::Count(), 1);                    // missing user file keeps the list
+}
+
+static void TestUserFileIsAdded(const wchar_t* bundledPath) {
+    wchar_t dir[MAX_PATH], userPath[MAX_PATH];
+    GetTempPathW(MAX_PATH, dir);
+    GetTempFileNameW(dir, L"zk", 0, userPath);
+    FILE* f = _wfopen(userPath, L"wb");
+    CHECK_EQ(f != nullptr, true);
+    if (!f) return;
+    fputs("# personal words\r\nTenrieng\r\n", f);
+    fclose(f);
+
+    TechDictionary::LoadFromFile(bundledPath);
+    int bundled = TechDictionary::Count();
+    TechDictionary::AddFromFile(userPath);
+    DeleteFileW(userPath);
+
+    CHECK_EQ(TechDictionary::Count(), bundled + 1);
+    CHECK_EQ(TechDictionary::Contains(L"tenrieng", 8), true);
+    CHECK_EQ(TechDictionary::Contains(L"google", 6), true);   // bundled words still there
 }
 
 static void TestBundledFile(const wchar_t* path) {
@@ -144,7 +168,7 @@ int wmain(int argc, wchar_t** argv) {
     SetConsoleOutputCP(CP_UTF8);
     TestCoreHook();
     TestLoader();
-    if (argc > 1) TestBundledFile(argv[1]);
+    if (argc > 1) { TestBundledFile(argv[1]); TestUserFileIsAdded(argv[1]); }
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }
     printf("all checks passed\n");

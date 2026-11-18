@@ -9,9 +9,7 @@ static const size_t kMaxWordLen = 63; // engine buffer là 64
 
 static std::unordered_set<std::wstring> g_words;
 
-void LoadFromText(const std::string& utf8) {
-    g_words.clear();
-
+static void AddFromText(const std::string& utf8) {
     size_t pos = 0;
     if (utf8.compare(0, 3, "\xEF\xBB\xBF") == 0) pos = 3; // BOM của Notepad
 
@@ -38,7 +36,12 @@ void LoadFromText(const std::string& utf8) {
     }
 }
 
-void LoadFromFile(const std::wstring& path) {
+void LoadFromText(const std::string& utf8) {
+    g_words.clear();
+    AddFromText(utf8);
+}
+
+static std::string ReadWholeFile(const std::wstring& path) {
     std::string content;
     HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hFile != INVALID_HANDLE_VALUE) {
@@ -51,17 +54,28 @@ void LoadFromFile(const std::wstring& path) {
         }
         CloseHandle(hFile);
     }
-    LoadFromText(content);
+    return content;
 }
 
-std::wstring DefaultPath() {
+void LoadFromFile(const std::wstring& path) {
+    LoadFromText(ReadWholeFile(path));
+}
+
+void AddFromFile(const std::wstring& path) {
+    AddFromText(ReadWholeFile(path));
+}
+
+static std::wstring NextToExe(const wchar_t* fileName) {
     wchar_t path[MAX_PATH];
     GetModuleFileNameW(nullptr, path, MAX_PATH);
     std::wstring p(path);
     size_t slash = p.find_last_of(L"\\/");
-    if (slash == std::wstring::npos) return L"zonkey-dict.txt";
-    return p.substr(0, slash) + L"\\zonkey-dict.txt";
+    if (slash == std::wstring::npos) return fileName;
+    return p.substr(0, slash + 1) + fileName;
 }
+
+std::wstring DefaultPath() { return NextToExe(L"zonkey-dict.txt"); }
+std::wstring UserPath() { return NextToExe(L"zonkey-dict-user.txt"); }
 
 bool Contains(const wchar_t* word, int len) {
     if (!word || len <= 0) return false;

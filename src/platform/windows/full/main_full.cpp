@@ -270,7 +270,9 @@ void ShowSettings() {
     }
 }
 
-HICON CreateTrayIcon(COLORREF color) {
+// Biểu tượng khay: một chữ cái trên nền tối (nền tối để chữ trắng vẫn đọc được
+// trên thanh tác vụ sáng). V xanh lá = đang gõ tiếng Việt, E trắng = tiếng Anh.
+HICON CreateTrayIcon(const wchar_t* letter, COLORREF textColor) {
     int width = GetSystemMetrics(SM_CXSMICON);
     int height = GetSystemMetrics(SM_CYSMICON);
     
@@ -281,15 +283,15 @@ HICON CreateTrayIcon(COLORREF color) {
     HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC, hBitmap);
     
     RECT rect = { 0, 0, width, height };
-    HBRUSH hBrush = CreateSolidBrush(color);
+    HBRUSH hBrush = CreateSolidBrush(RGB(32, 32, 32));
     FillRect(hMemDC, &rect, hBrush);
     DeleteObject(hBrush);
-    
-    SetTextColor(hMemDC, RGB(255, 255, 255));
+
+    SetTextColor(hMemDC, textColor);
     SetBkMode(hMemDC, TRANSPARENT);
-    HFONT hFont = CreateFontW(-MulDiv(10, GetDeviceCaps(hdc, LOGPIXELSY), 72), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, VARIABLE_PITCH, L"Arial");
+    HFONT hFont = CreateFontW(height, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, L"Arial");
     HFONT hOldFont = (HFONT)SelectObject(hMemDC, hFont);
-    DrawTextW(hMemDC, L"V", -1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    DrawTextW(hMemDC, letter, -1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     
     SelectObject(hMemDC, hOldFont);
     DeleteObject(hFont);
@@ -298,7 +300,7 @@ HICON CreateTrayIcon(COLORREF color) {
     ReleaseDC(nullptr, hdc);
     
     // Tạo mask monochrome (tất cả 0s / đen nghĩa là bitmap màu opaque)
-    BYTE maskBits[256] = {0};
+    BYTE maskBits[1024] = {0}; // đủ cho icon tới 64x64 ở màn hình DPI cao
     HBITMAP hMask = CreateBitmap(width, height, 1, 1, maskBits);
     
     ICONINFO ii = { 0 };
@@ -691,8 +693,8 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
 
     // Khởi tạo data (Đã xóa vì data là static)
-    g_iconOn = CreateTrayIcon(RGB(255, 0, 0));
-    g_iconOff = CreateTrayIcon(RGB(128, 128, 128));
+    g_iconOn = CreateTrayIcon(L"V", RGB(0, 220, 90));     // tiếng Việt: V xanh lá
+    g_iconOff = CreateTrayIcon(L"E", RGB(255, 255, 255)); // tiếng Anh: E trắng
 
     // Register Message-Only Window Class
     WNDCLASSEXW wcex = { 0 };

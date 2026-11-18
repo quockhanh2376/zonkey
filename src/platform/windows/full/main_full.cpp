@@ -411,7 +411,7 @@ void Toggle() {
 
 void ShowContextMenu(POINT pt) {
     HMENU hMenu = CreatePopupMenu();
-    AppendMenuW(hMenu, MF_STRING, IDM_SETTINGS, L"Cấu hình Cayy");
+    AppendMenuW(hMenu, MF_STRING, IDM_SETTINGS, L"Cấu hình Zonkey");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(hMenu, MF_STRING, IDM_RESTART_ADMIN, L"Mở lại quyền admin");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
@@ -699,10 +699,10 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     wcex.cbSize = sizeof(WNDCLASSEX);
     wcex.lpfnWndProc = WndProc;
     wcex.hInstance = hInstance;
-    wcex.lpszClassName = L"CayMessageWindowClass";
+    wcex.lpszClassName = L"ZonkeyMessageWindowClass";
     RegisterClassExW(&wcex);
 
-    g_hWnd = CreateWindowExW(0, L"CayMessageWindowClass", L"CayMessageWindow", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, hInstance, nullptr);
+    g_hWnd = CreateWindowExW(0, L"ZonkeyMessageWindowClass", L"ZonkeyMessageWindow", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, hInstance, nullptr);
 
     // Setup Tray
     g_nid.cbSize = sizeof(NOTIFYICONDATAW);

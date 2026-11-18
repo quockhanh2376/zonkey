@@ -38,7 +38,7 @@ if(WIN32)
         src/platform/windows/full/main_full.cpp
         src/platform/windows/full/ConfigManager.cpp
         src/platform/windows/full/TechDictionary.cpp
-        src/platform/windows/full/cayy.rc
+        src/platform/windows/full/zonkey.rc
     )
 
     add_executable(zonkey WIN32 ${CORE_SOURCES} ${PLATFORM_FULL_SOURCES} ${PLATFORM_SHARED_SOURCES})

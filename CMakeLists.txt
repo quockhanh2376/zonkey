@@ -155,11 +155,14 @@ if(WIN32)
     # -----------------------------------------------------------------------
     # Tests (zonkey-tests.exe) - console program, exit code 0 = pass
     # -----------------------------------------------------------------------
-    add_executable(zonkey-tests ${CORE_SOURCES} tests/zonkey_tests.cpp)
+    add_executable(zonkey-tests ${CORE_SOURCES}
+        src/platform/windows/full/TechDictionary.cpp
+        tests/zonkey_tests.cpp)
     target_include_directories(zonkey-tests PRIVATE src/core src/platform/windows/full)
-    target_compile_options(zonkey-tests PRIVATE /W3 /EHsc /utf-8 /DUNICODE /D_UNICODE)
+    target_compile_options(zonkey-tests PRIVATE /W3 /EHsc /utf-8 /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS)
     enable_testing()
-    add_test(NAME zonkey-tests COMMAND zonkey-tests)
+    add_test(NAME zonkey-tests COMMAND zonkey-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/full/zonkey-dict.txt)
 
 elseif(APPLE)
     set(PLATFORM_SOURCES

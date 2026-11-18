@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <string>
 #include "CayEngine.h"
+#include "TechDictionary.h"
 
 static std::wstring g_screen;
 static int g_failures = 0;
@@ -93,9 +94,58 @@ static void TestCoreHook() {
     CHECK_EQ(Type(plain, "tieesng vieetj "), L"tiếng việt ");
 }
 
-int main(int argc, char** argv) {
+// --- Task 2: dictionary file loader and the bundled word list ---------------
+
+static void TestLoader() {
+    TechDictionary::LoadFromText("\xEF\xBB\xBF" "Test\r\n# comment\r\n\r\n  google  \r\nc++\r\nnode.js\r\nmax\n");
+    CHECK_EQ(TechDictionary::Count(), 3);                    // test, google, max
+    CHECK_EQ(TechDictionary::Contains(L"test", 4), true);    // BOM stripped, case folded
+    CHECK_EQ(TechDictionary::Contains(L"google", 6), true);  // spaces trimmed
+    CHECK_EQ(TechDictionary::Contains(L"comment", 7), false);
+    CHECK_EQ(TechDictionary::Contains(L"tes", 3), false);
+
+    TechDictionary::LoadFromText(std::string(64, 'a') + "\nok\n");
+    CHECK_EQ(TechDictionary::Count(), 1);                    // 64-char line skipped
+
+    TechDictionary::LoadFromText("");
+    CHECK_EQ(TechDictionary::Count(), 0);
+
+    TechDictionary::LoadFromText("max");
+    TechDictionary::LoadFromFile(L"Z:\\no\\such\\zonkey-dict.txt");
+    CHECK_EQ(TechDictionary::Count(), 0);                    // missing file = feature off
+}
+
+static void TestBundledFile(const wchar_t* path) {
+    TechDictionary::LoadFromFile(path);
+    CHECK_EQ(TechDictionary::Count() > 100, true);
+
+    Cay::TelexEngine e;
+    e.OnDictLookup = TechDictionary::Contains;
+    CHECK_EQ(Type(e, "hoom qua tooi mowis download 1 app tuwf google "),
+             L"hôm qua tôi mới download 1 app từ google ");
+    CHECK_EQ(Type(e, "tieesng vieetj "), L"tiếng việt ");
+
+    // Every word in the bundled file comes out exactly as typed.
+    FILE* f = _wfopen(path, L"r");
+    CHECK_EQ(f != nullptr, true);
+    if (!f) return;
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        std::string w(line);
+        while (!w.empty() && (w.back() == '\n' || w.back() == '\r' || w.back() == ' ')) w.pop_back();
+        if (w.empty() || w[0] == '#' || (unsigned char)w[0] == 0xEF) continue;
+        std::string keys = w + " ";
+        CHECK_EQ(Type(e, keys.c_str()), std::wstring(keys.begin(), keys.end()));
+    }
+    fclose(f);
+}
+
+int wmain(int argc, wchar_t** argv) {
     SetConsoleOutputCP(CP_UTF8);
     TestCoreHook();
+    TestLoader();
+    if (argc > 1) TestBundledFile(argv[1]);
+    else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }
     printf("all checks passed\n");
     return 0;

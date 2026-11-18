@@ -65,6 +65,20 @@ void AddFromFile(const std::wstring& path) {
     AddFromText(ReadWholeFile(path));
 }
 
+void CreateUserFileIfMissing(const std::wstring& path) {
+    // CREATE_NEW: thất bại nếu file đã có, nên không bao giờ ghi đè từ của người dùng.
+    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (hFile == INVALID_HANDLE_VALUE) return;
+    static const char text[] =
+        "# Zonkey - từ điển riêng của bạn\r\n"
+        "# Mỗi dòng một từ (chỉ chữ a-z). Từ ở đây được cộng thêm vào zonkey-dict.txt\r\n"
+        "# và luôn hiện đúng như đã gõ. File này không bị ghi đè khi cập nhật Zonkey.\r\n"
+        "# Sửa xong hãy khởi động lại Zonkey. Dòng bắt đầu bằng # là ghi chú.\r\n";
+    DWORD written = 0;
+    WriteFile(hFile, text, sizeof(text) - 1, &written, nullptr);
+    CloseHandle(hFile);
+}
+
 static std::wstring NextToExe(const wchar_t* fileName) {
     wchar_t path[MAX_PATH];
     GetModuleFileNameW(nullptr, path, MAX_PATH);

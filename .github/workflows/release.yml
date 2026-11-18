@@ -23,11 +23,15 @@ jobs:
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
 
+      - name: Package zonkey.zip (one folder with the app and its dictionary)
+        run: |
+          New-Item -ItemType Directory -Force dist/zonkey | Out-Null
+          Copy-Item build/Release/zonkey.exe, build/Release/zonkey-dict.txt dist/zonkey/
+          Compress-Archive -Path dist/zonkey -DestinationPath zonkey.zip
+
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            build/Release/zonkey.exe
-            build/Release/zonkey-dict.txt
+          files: zonkey.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

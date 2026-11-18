@@ -16,6 +16,10 @@ void LoadFromFile(const std::wstring& path);
 // Thêm các từ trong file tại `path` vào danh sách hiện tại. Không có file thì thôi.
 void AddFromFile(const std::wstring& path);
 
+// Tạo file từ điển riêng (chỉ có phần hướng dẫn) tại `path` nếu chưa có.
+// File đã tồn tại thì không đụng tới.
+void CreateUserFileIfMissing(const std::wstring& path);
+
 // zonkey-dict.txt nằm cạnh file chạy: danh sách kèm sẵn, bị ghi đè khi cập nhật app.
 std::wstring DefaultPath();
 

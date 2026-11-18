@@ -164,10 +164,31 @@ static void TestBundledFile(const wchar_t* path) {
     fclose(f);
 }
 
+static void TestUserFileIsCreatedOnce() {
+    wchar_t dir[MAX_PATH];
+    GetTempPathW(MAX_PATH, dir);
+    std::wstring path = std::wstring(dir) + L"zonkey-test-user-dict.txt";
+    DeleteFileW(path.c_str());
+
+    TechDictionary::CreateUserFileIfMissing(path);
+    CHECK_EQ(GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES, true);
+    TechDictionary::LoadFromFile(path);
+    CHECK_EQ(TechDictionary::Count(), 0);                    // only comments inside
+
+    FILE* f = _wfopen(path.c_str(), L"ab");
+    CHECK_EQ(f != nullptr, true);
+    if (f) { fputs("myword\r\n", f); fclose(f); }
+    TechDictionary::CreateUserFileIfMissing(path);           // must not overwrite
+    TechDictionary::LoadFromFile(path);
+    CHECK_EQ(TechDictionary::Contains(L"myword", 6), true);
+    DeleteFileW(path.c_str());
+}
+
 int wmain(int argc, wchar_t** argv) {
     SetConsoleOutputCP(CP_UTF8);
     TestCoreHook();
     TestLoader();
+    TestUserFileIsCreatedOnce();
     if (argc > 1) { TestBundledFile(argv[1]); TestUserFileIsAdded(argv[1]); }
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

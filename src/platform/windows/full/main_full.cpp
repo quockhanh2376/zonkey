@@ -739,6 +739,7 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     g_engine.OnInjectText = CayIME::InputInjector::ReplaceText;
     g_engine.OnMacroLookup = MacroLookupCallback;
     TechDictionary::LoadFromFile(TechDictionary::DefaultPath());
+    TechDictionary::CreateUserFileIfMissing(TechDictionary::UserPath());
     TechDictionary::AddFromFile(TechDictionary::UserPath());
     g_engine.OnDictLookup = TechDictionary::Contains;
     g_hookManager->MouseClick = OnMouseClickHook;

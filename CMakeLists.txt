@@ -38,6 +38,7 @@ if(WIN32)
         src/platform/windows/full/main_full.cpp
         src/platform/windows/full/ConfigManager.cpp
         src/platform/windows/full/TechDictionary.cpp
+        src/platform/windows/full/Shortcut.cpp
         src/platform/windows/full/zonkey.rc
     )
 
@@ -71,6 +72,7 @@ if(WIN32)
     # -----------------------------------------------------------------------
     add_executable(zonkey-tests ${CORE_SOURCES}
         src/platform/windows/full/TechDictionary.cpp
+        src/platform/windows/full/Shortcut.cpp
         tests/zonkey_tests.cpp)
     target_include_directories(zonkey-tests PRIVATE src/core src/platform/windows/full)
     target_compile_options(zonkey-tests PRIVATE /W3 /EHsc /utf-8 /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS)

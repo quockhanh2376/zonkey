@@ -5,6 +5,7 @@
 #include <string>
 #include "CayEngine.h"
 #include "TechDictionary.h"
+#include "Shortcut.h"
 
 static std::wstring g_screen;
 static int g_failures = 0;
@@ -184,11 +185,24 @@ static void TestUserFileIsCreatedOnce() {
     DeleteFileW(path.c_str());
 }
 
+static void TestShortcutIsCreated() {
+    wchar_t dir[MAX_PATH], exe[MAX_PATH];
+    GetTempPathW(MAX_PATH, dir);
+    GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    std::wstring lnk = std::wstring(dir) + L"zonkey-test-shortcut.lnk";
+    DeleteFileW(lnk.c_str());
+
+    CHECK_EQ(Shortcut::Create(lnk, exe), true);
+    CHECK_EQ(GetFileAttributesW(lnk.c_str()) != INVALID_FILE_ATTRIBUTES, true);
+    DeleteFileW(lnk.c_str());
+}
+
 int wmain(int argc, wchar_t** argv) {
     SetConsoleOutputCP(CP_UTF8);
     TestCoreHook();
     TestLoader();
     TestUserFileIsCreatedOnce();
+    TestShortcutIsCreated();
     if (argc > 1) { TestBundledFile(argv[1]); TestUserFileIsAdded(argv[1]); }
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

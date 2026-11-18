@@ -2,6 +2,9 @@
 #include <windows.h>
 #include "resource.h"
 
+// Icon của zonkey.exe (hiện ở Explorer và shortcut trên Desktop)
+1 ICON "zonkey.ico"
+
 // Set default font to MS Shell Dlg for proper UI scaling
 IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 300, 160
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU

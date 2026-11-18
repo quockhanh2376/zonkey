@@ -9,6 +9,7 @@
 #include "resource.h"
 #include "ConfigManager.h"
 #include "TechDictionary.h"
+#include "Shortcut.h"
 #include <algorithm>
 #include <commdlg.h>
 
@@ -729,6 +730,10 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     } else {
         RegCloseKey(hKeyFirst);
     }
+
+    // Shortcut trên Desktop (sau khối "lần chạy đầu" ở trên, vì khối đó dựa vào việc
+    // khoá registry SOFTWARE\Zonkey chưa tồn tại).
+    Shortcut::CreateOnDesktopOnce();
 
     // Load Config and Macro
     g_config = ConfigManager::LoadConfig();

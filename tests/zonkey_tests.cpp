@@ -239,12 +239,31 @@ static void TestShortcutIsCreated() {
 
 static void TestExcludedApps() {
     ConfigData cfg;
-    cfg.disabledApps = { L"mstsc.exe", L"mRemoteNG.exe" };
+    cfg.excludedApps = { L"mRemoteNG.exe" };   // added by hand: every key passes through
+    cfg.disabledApps = { L"notepad.exe" };     // remembered via hotkey: hotkey still works
+    CHECK_EQ(ConfigManager::IsAppExcluded(cfg, L"MREMOTENG.EXE"), true);  // case-insensitive
     CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"mRemoteNG.exe"), true);
-    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"MREMOTENG.EXE"), true);  // case-insensitive
-    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"mstsc.exe"), true);
-    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"notepad.exe"), false);
+    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"notepad.exe"), true);
+    CHECK_EQ(ConfigManager::IsAppExcluded(cfg, L"notepad.exe"), false);   // hotkey must keep working there
+    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"code.exe"), false);
     CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L""), false);
+
+    // Config from <= 1.0.6 (one list): remote clients become excluded, Zonkey itself is dropped.
+    ConfigData old = ConfigManager::ParseConfig(
+        L"[General]\r\nAutoRememberApp=1\r\n\r\n[DisabledApps]\r\nmstsc.exe\r\nmRemoteNG.exe\r\nzonkey.exe\r\nnotepad.exe\r\n");
+    CHECK_EQ((int)old.excludedApps.size(), 2);
+    CHECK_EQ(ConfigManager::IsAppExcluded(old, L"mstsc.exe"), true);
+    CHECK_EQ(ConfigManager::IsAppExcluded(old, L"mRemoteNG.exe"), true);
+    CHECK_EQ(ConfigManager::IsAppDisabled(old, L"zonkey.exe"), false);
+    CHECK_EQ(ConfigManager::InList(old.disabledApps, L"notepad.exe"), true);
+    CHECK_EQ((int)old.disabledApps.size(), 1);
+
+    // Config from 1.0.7+: lists are kept as written.
+    ConfigData now = ConfigManager::ParseConfig(
+        L"[DisabledApps]\r\nmstsc.exe\r\n\r\n[ExcludedApps]\r\nfoo.exe\r\n");
+    CHECK_EQ(ConfigManager::InList(now.disabledApps, L"mstsc.exe"), true);
+    CHECK_EQ(ConfigManager::IsAppExcluded(now, L"mstsc.exe"), false);
+    CHECK_EQ(ConfigManager::IsAppExcluded(now, L"foo.exe"), true);
 }
 
 int wmain(int argc, wchar_t** argv) {

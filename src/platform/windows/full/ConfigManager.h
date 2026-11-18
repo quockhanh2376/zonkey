@@ -17,7 +17,11 @@ struct ConfigData {
     
     // App exception state
     bool autoRememberApp = true;
+    // Tự nhớ: ứng dụng người dùng đã tắt bằng phím tắt. Zonkey tắt ở đó, phím tắt vẫn bật lại được.
     std::vector<std::wstring> disabledApps;
+    // Ngoại trừ: ứng dụng người dùng tự thêm (vd mRemoteNG, Remote Desktop). Zonkey để nguyên
+    // mọi phím, kể cả phím tắt bật/tắt, để bộ gõ ở máy từ xa nhận được.
+    std::vector<std::wstring> excludedApps;
     
     // Engine options
     bool autoRestore = true;
@@ -28,9 +32,15 @@ public:
     static ConfigData LoadConfig();
     static void SaveConfig(const ConfigData& data);
 
-    // `exeName` (vd "mRemoteNG.exe") có trong danh sách ứng dụng ngoại trừ không,
-    // không phân biệt hoa thường.
+    // Đọc cấu hình từ nội dung file (đã chuyển sang UTF-16).
+    static ConfigData ParseConfig(const std::wstring& text);
+
+    // Không phân biệt hoa thường.
+    static bool InList(const std::vector<std::wstring>& list, const std::wstring& exeName);
+    // Zonkey tắt trong ứng dụng này (tự nhớ hoặc ngoại trừ).
     static bool IsAppDisabled(const ConfigData& data, const std::wstring& exeName);
+    // Ứng dụng ngoại trừ: để nguyên mọi phím, kể cả phím tắt.
+    static bool IsAppExcluded(const ConfigData& data, const std::wstring& exeName);
     
 private:
     static std::wstring GetConfigPath();

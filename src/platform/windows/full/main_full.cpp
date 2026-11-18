@@ -72,12 +72,18 @@ void RefreshMacroList(HWND hDlg) {
     }
 }
 
+// Ứng dụng tự nhớ (tắt bằng phím tắt) được hiện kèm hậu tố này để phân biệt với ứng dụng ngoại trừ.
+static const wchar_t kRememberedSuffix[] = L"  (tự nhớ)";
+
 // Refresh Disabled Apps ListBox
 void RefreshDisabledAppList(HWND hDlg) {
     HWND hList = GetDlgItem(hDlg, IDC_LST_DISABLED_APPS);
     SendMessage(hList, LB_RESETCONTENT, 0, 0);
-    for (const auto& app : g_config.disabledApps) {
+    for (const auto& app : g_config.excludedApps) {
         SendMessageW(hList, LB_ADDSTRING, 0, (LPARAM)app.c_str());
+    }
+    for (const auto& app : g_config.disabledApps) {
+        SendMessageW(hList, LB_ADDSTRING, 0, (LPARAM)(app + kRememberedSuffix).c_str());
     }
 }
 
@@ -186,10 +192,17 @@ INT_PTR CALLBACK ExcludeDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
                 int len = (int)SendMessage(hList, LB_GETTEXTLEN, idx, 0);
                 std::wstring item(len, L'\0');
                 SendMessageW(hList, LB_GETTEXT, idx, (LPARAM)&item[0]);
-                
-                auto it = std::find(g_config.disabledApps.begin(), g_config.disabledApps.end(), item);
-                if (it != g_config.disabledApps.end()) {
-                    g_config.disabledApps.erase(it);
+
+                // Mục có hậu tố "(tự nhớ)" thuộc danh sách tự nhớ, còn lại là ứng dụng ngoại trừ.
+                std::wstring suffix(kRememberedSuffix);
+                bool remembered = item.size() > suffix.size() &&
+                                  item.compare(item.size() - suffix.size(), suffix.size(), suffix) == 0;
+                if (remembered) item.resize(item.size() - suffix.size());
+                auto& list = remembered ? g_config.disabledApps : g_config.excludedApps;
+
+                auto it = std::find(list.begin(), list.end(), item);
+                if (it != list.end()) {
+                    list.erase(it);
                     ConfigManager::SaveConfig(g_config);
                     RefreshDisabledAppList(hDlg);
                 }
@@ -208,8 +221,12 @@ INT_PTR CALLBACK ExcludeDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
                 std::wstring fullPath(filename);
                 size_t pos = fullPath.find_last_of(L"\\/");
                 std::wstring exeName = (pos != std::wstring::npos) ? fullPath.substr(pos + 1) : fullPath;
-                if (std::find(g_config.disabledApps.begin(), g_config.disabledApps.end(), exeName) == g_config.disabledApps.end()) {
-                    g_config.disabledApps.push_back(exeName);
+                if (!ConfigManager::InList(g_config.excludedApps, exeName)) {
+                    g_config.excludedApps.push_back(exeName);
+                    // Đã ngoại trừ thì không cần nằm trong danh sách tự nhớ nữa.
+                    for (auto it = g_config.disabledApps.begin(); it != g_config.disabledApps.end(); ) {
+                        if (ConfigManager::InList({ *it }, exeName)) it = g_config.disabledApps.erase(it); else ++it;
+                    }
                     ConfigManager::SaveConfig(g_config);
                     RefreshDisabledAppList(hDlg);
                 }
@@ -386,16 +403,16 @@ void Toggle() {
     g_engine.ResetFull();
     MessageBeep(MB_OK);
 
-    if (g_config.autoRememberApp) {
-        std::wstring exeName = GetProcessName(GetForegroundWindow());
-        if (!exeName.empty()) {
+    // Không tự nhớ cửa sổ của chính Zonkey (menu khay, cửa sổ cấu hình) hay ứng dụng ngoại trừ.
+    HWND fg = GetForegroundWindow();
+    DWORD fgPid = 0;
+    GetWindowThreadProcessId(fg, &fgPid);
+    if (g_config.autoRememberApp && fgPid != GetCurrentProcessId()) {
+        std::wstring exeName = GetProcessName(fg);
+        if (!exeName.empty() && !ConfigManager::IsAppExcluded(g_config, exeName)) {
             bool found = false;
             for (auto it = g_config.disabledApps.begin(); it != g_config.disabledApps.end(); ++it) {
-                std::wstring appLower = *it;
-                for (auto& c : appLower) c = towlower(c);
-                std::wstring exeLower = exeName;
-                for (auto& c : exeLower) c = towlower(c);
-                if (exeLower == appLower) {
+                if (ConfigManager::InList({ *it }, exeName)) {
                     if (g_enabled) {
                         g_config.disabledApps.erase(it);
                     }
@@ -438,10 +455,13 @@ bool IsForegroundExcluded() {
     static size_t s_count = (size_t)-1;
     static bool s_excluded = false;
     HWND hwnd = GetForegroundWindow();
-    if (hwnd != s_hwnd || g_config.disabledApps.size() != s_count) {
+    if (hwnd != s_hwnd || g_config.excludedApps.size() != s_count) {
         s_hwnd = hwnd;
-        s_count = g_config.disabledApps.size();
-        s_excluded = ConfigManager::IsAppDisabled(g_config, GetProcessName(hwnd));
+        s_count = g_config.excludedApps.size();
+        DWORD pid = 0;
+        GetWindowThreadProcessId(hwnd, &pid);
+        s_excluded = (pid != GetCurrentProcessId()) &&
+                     ConfigManager::IsAppExcluded(g_config, GetProcessName(hwnd));
     }
     return s_excluded;
 }

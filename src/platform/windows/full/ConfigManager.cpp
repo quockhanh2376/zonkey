@@ -46,11 +46,16 @@ ConfigData ConfigManager::LoadConfig() {
     ReadFile(hFile, &content[0], fileSize, &bytesRead, nullptr);
     CloseHandle(hFile);
     
-    std::wstring text = Utf8ToUtf16(content);
-    
+    return ParseConfig(Utf8ToUtf16(content));
+}
+
+ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
+    ConfigData data;
+    bool hasExcludedSection = false;
+
     // Parse đơn giản
     size_t pos = 0;
-    int section = 0; // 1 = Hotkey, 2 = Macro, 3 = General, 4 = DisabledApps
+    int section = 0; // 1 = Hotkey, 2 = Macro, 3 = General, 4 = DisabledApps, 5 = ExcludedApps
     while (pos < text.length()) {
         size_t end = text.find(L'\n', pos);
         if (end == std::wstring::npos) end = text.length();
@@ -62,6 +67,7 @@ ConfigData ConfigManager::LoadConfig() {
         else if (line == L"[Macros]") section = 2;
         else if (line == L"[General]") section = 3;
         else if (line == L"[DisabledApps]") section = 4;
+        else if (line == L"[ExcludedApps]") { section = 5; hasExcludedSection = true; }
         else if (!line.empty()) {
             size_t eq = line.find(L'=');
             if (eq != std::wstring::npos) {
@@ -82,22 +88,48 @@ ConfigData ConfigManager::LoadConfig() {
                 }
             } else if (section == 4) {
                 data.disabledApps.push_back(line);
+            } else if (section == 5) {
+                data.excludedApps.push_back(line);
             }
         }
-        
+
         pos = end + 1;
     }
-    
+
+    // Cấu hình của bản <= 1.0.6 chỉ có một danh sách. Chuyển các trình điều khiển máy từ xa
+    // sang danh sách ngoại trừ, và bỏ chính Zonkey (do bản cũ tự nhớ nhầm).
+    if (!hasExcludedSection) {
+        static const wchar_t* kRemoteClients[] = { L"mstsc.exe", L"msrdc.exe", L"mRemoteNG.exe", L"RDCMan.exe" };
+        std::vector<std::wstring> keep;
+        for (const auto& app : data.disabledApps) {
+            bool remote = false;
+            for (const wchar_t* r : kRemoteClients) {
+                if (InList({ r }, app)) { remote = true; break; }
+            }
+            if (remote) data.excludedApps.push_back(app);
+            else if (!InList({ L"zonkey.exe" }, app)) keep.push_back(app);
+        }
+        data.disabledApps = keep;
+    }
+
     return data;
 }
 
-bool ConfigManager::IsAppDisabled(const ConfigData& data, const std::wstring& exeName) {
+bool ConfigManager::InList(const std::vector<std::wstring>& list, const std::wstring& exeName) {
     if (exeName.empty()) return false;
-    for (const auto& app : data.disabledApps) {
+    for (const auto& app : list) {
         if (CompareStringOrdinal(app.c_str(), (int)app.size(), exeName.c_str(), (int)exeName.size(), TRUE) == CSTR_EQUAL)
             return true;
     }
     return false;
+}
+
+bool ConfigManager::IsAppDisabled(const ConfigData& data, const std::wstring& exeName) {
+    return InList(data.disabledApps, exeName) || InList(data.excludedApps, exeName);
+}
+
+bool ConfigManager::IsAppExcluded(const ConfigData& data, const std::wstring& exeName) {
+    return InList(data.excludedApps, exeName);
 }
 
 void ConfigManager::SaveConfig(const ConfigData& data) {
@@ -121,6 +153,11 @@ void ConfigManager::SaveConfig(const ConfigData& data) {
     
     text += L"\r\n[DisabledApps]\r\n";
     for (const auto& app : data.disabledApps) {
+        text += app + L"\r\n";
+    }
+
+    text += L"\r\n[ExcludedApps]\r\n";
+    for (const auto& app : data.excludedApps) {
         text += app + L"\r\n";
     }
     

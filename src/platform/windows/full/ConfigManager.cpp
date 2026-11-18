@@ -8,9 +8,9 @@ std::wstring ConfigManager::GetConfigPath() {
     std::wstring p(path);
     size_t pos = p.find_last_of(L"\\/");
     if (pos != std::wstring::npos) {
-        return p.substr(0, pos) + L"\\cayy.dat";
+        return p.substr(0, pos) + L"\\zonkey.dat";
     }
-    return L"cayy.dat";
+    return L"zonkey.dat";
 }
 
 // Chuyển UTF-8 sang UTF-16

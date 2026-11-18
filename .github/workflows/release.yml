@@ -29,7 +29,8 @@ jobs:
         with:
           files: |
             build/Release/cay.exe
-            build/Release/cayy.exe
+            build/Release/zonkey.exe
+            build/Release/zonkey-dict.txt
             build/Release/cay-arm.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

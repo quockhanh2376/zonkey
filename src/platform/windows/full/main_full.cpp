@@ -8,6 +8,7 @@
 #include "InputInjector.h"
 #include "resource.h"
 #include "ConfigManager.h"
+#include "TechDictionary.h"
 #include <algorithm>
 #include <commdlg.h>
 
@@ -27,7 +28,6 @@
 #define IDM_EXIT 1004
 #define IDM_SETTINGS 1005
 #define IDM_RESTART_ADMIN 1006
-#define IDM_UPDATE 1007
 
 HWND g_hWnd = nullptr;
 HWND g_hDlg = nullptr;
@@ -318,7 +318,7 @@ bool IsAutoStart() {
     HKEY hKey;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
         DWORD type;
-        if (RegQueryValueExW(hKey, L"Cay", nullptr, &type, nullptr, nullptr) == ERROR_SUCCESS) {
+        if (RegQueryValueExW(hKey, L"Zonkey", nullptr, &type, nullptr, nullptr) == ERROR_SUCCESS) {
             RegCloseKey(hKey);
             return true;
         }
@@ -334,9 +334,9 @@ void ToggleAutoStart() {
         if (on) {
             wchar_t exePath[MAX_PATH];
             GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-            RegSetValueExW(hKey, L"Cay", 0, REG_SZ, (const BYTE*)exePath, (DWORD)(lstrlenW(exePath) + 1) * sizeof(wchar_t));
+            RegSetValueExW(hKey, L"Zonkey", 0, REG_SZ, (const BYTE*)exePath, (DWORD)(lstrlenW(exePath) + 1) * sizeof(wchar_t));
         } else {
-            RegDeleteValueW(hKey, L"Cay");
+            RegDeleteValueW(hKey, L"Zonkey");
         }
         RegCloseKey(hKey);
     }
@@ -345,7 +345,7 @@ void ToggleAutoStart() {
 void UpdateTrayIcon(bool isAdd) {
     g_nid.hIcon = g_enabled ? g_iconOn : g_iconOff;
     std::wstring hotkeyStr = GetHotkeyString();
-    std::wstring tip = g_enabled ? L"Cay - Bật (" + hotkeyStr + L" để tắt)" : L"Cay - Tắt (" + hotkeyStr + L" để bật)";
+    std::wstring tip = g_enabled ? L"Zonkey - Bật (" + hotkeyStr + L" để tắt)" : L"Zonkey - Tắt (" + hotkeyStr + L" để bật)";
     
     // limit length to 127 chars
     wcsncpy_s(g_nid.szTip, tip.c_str(), 127);
@@ -415,7 +415,6 @@ void ShowContextMenu(POINT pt) {
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(hMenu, MF_STRING, IDM_RESTART_ADMIN, L"Mở lại quyền admin");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(hMenu, MF_STRING, IDM_UPDATE, L"Cập nhật cayy");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(hMenu, MF_STRING | (IsAutoStart() ? MF_CHECKED : MF_UNCHECKED), IDM_AUTOSTART, L"Tự khởi động");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
@@ -499,20 +498,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                     wchar_t userName[256];
                     DWORD userNameLen = 256;
                     GetUserNameW(userName, &userNameLen);
-                    wsprintfW(mutexName, L"Global\\CayVN_%s", userName);
+                    wsprintfW(mutexName, L"Global\\Zonkey_%s", userName);
                     g_hMutex = CreateMutexW(nullptr, TRUE, mutexName);
                 }
-            }
-            break;
-        case IDM_UPDATE:
-            {
-                SHELLEXECUTEINFOW sei = { sizeof(sei) };
-                sei.hwnd = hWnd;
-                sei.lpVerb = L"open";
-                sei.lpFile = L"powershell.exe";
-                sei.lpParameters = L"-NoProfile -Command \"irm https://raw.githubusercontent.com/tctvn/cay/main/scripts/install-windows-full.ps1 | iex\"";
-                sei.nShow = SW_SHOWNORMAL;
-                ShellExecuteExW(&sei);
             }
             break;
         case IDM_EXIT:
@@ -689,11 +677,11 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     wchar_t userName[256];
     DWORD userNameLen = 256;
     GetUserNameW(userName, &userNameLen);
-    wsprintfW(mutexName, L"Global\\CayVN_%s", userName);
+    wsprintfW(mutexName, L"Global\\Zonkey_%s", userName);
     
     g_hMutex = CreateMutexW(nullptr, TRUE, mutexName);
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
-        MessageBoxW(nullptr, L"Cay \u0111ang ch\u1ea1y!", L"Th\u00f4ng b\x00e1o", MB_OK | MB_ICONINFORMATION);
+        MessageBoxW(nullptr, L"Zonkey \u0111ang ch\u1ea1y!", L"Th\u00f4ng b\x00e1o", MB_OK | MB_ICONINFORMATION);
         CloseHandle(g_hMutex);
         return 0;
     }
@@ -726,12 +714,12 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
 
     // Check first launch
     HKEY hKeyFirst;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\CayIME", 0, KEY_READ, &hKeyFirst) != ERROR_SUCCESS) {
-        if (MessageBoxW(nullptr, L"Bạn có muốn Cay tự động chạy khi khởi động máy không?", L"Cay - Lần chạy đầu tiên", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\Zonkey", 0, KEY_READ, &hKeyFirst) != ERROR_SUCCESS) {
+        if (MessageBoxW(nullptr, L"Bạn có muốn Zonkey tự động chạy khi khởi động máy không?", L"Zonkey - Lần chạy đầu tiên", MB_YESNO | MB_ICONQUESTION) == IDYES) {
             if (!IsAutoStart()) ToggleAutoStart();
         }
         HKEY hKeyWrite;
-        if (RegCreateKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\CayIME", 0, nullptr, 0, KEY_WRITE, nullptr, &hKeyWrite, nullptr) == ERROR_SUCCESS) {
+        if (RegCreateKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\Zonkey", 0, nullptr, 0, KEY_WRITE, nullptr, &hKeyWrite, nullptr) == ERROR_SUCCESS) {
             DWORD val = 1;
             RegSetValueExW(hKeyWrite, L"FirstLaunch", 0, REG_DWORD, (const BYTE*)&val, sizeof(val));
             RegCloseKey(hKeyWrite);
@@ -750,6 +738,8 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     g_hookManager->KeyUp = OnKeyUpHook;
     g_engine.OnInjectText = CayIME::InputInjector::ReplaceText;
     g_engine.OnMacroLookup = MacroLookupCallback;
+    TechDictionary::LoadFromFile(TechDictionary::DefaultPath());
+    g_engine.OnDictLookup = TechDictionary::Contains;
     g_hookManager->MouseClick = OnMouseClickHook;
 
     // Theo dõi cửa sổ Foreground

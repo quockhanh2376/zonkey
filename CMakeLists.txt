@@ -59,29 +59,36 @@ if(WIN32)
     )
 
     # -----------------------------------------------------------------------
-    # Full Target (cayy.exe) - Native Win32 with Resource Dialog (.rc)
+    # Zonkey Target (zonkey.exe) - Native Win32 with Resource Dialog (.rc)
     # -----------------------------------------------------------------------
     set(PLATFORM_FULL_SOURCES
         src/platform/windows/full/main_full.cpp
         src/platform/windows/full/ConfigManager.cpp
+        src/platform/windows/full/TechDictionary.cpp
         src/platform/windows/full/cayy.rc
     )
-    
-    add_executable(cayy WIN32 ${CORE_SOURCES} ${PLATFORM_FULL_SOURCES} ${PLATFORM_SHARED_SOURCES})
-    target_include_directories(cayy PRIVATE src/core src/platform/windows/shared src/platform/windows/full)
-    
-    target_compile_options(cayy PRIVATE
+
+    add_executable(zonkey WIN32 ${CORE_SOURCES} ${PLATFORM_FULL_SOURCES} ${PLATFORM_SHARED_SOURCES})
+    target_include_directories(zonkey PRIVATE src/core src/platform/windows/shared src/platform/windows/full)
+
+    # Từ điển gõ kỹ thuật đi kèm, đặt cạnh zonkey.exe
+    add_custom_command(TARGET zonkey POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/full/zonkey-dict.txt
+            $<TARGET_FILE_DIR:zonkey>/zonkey-dict.txt)
+
+    target_compile_options(zonkey PRIVATE
         /W3 /O1 /Os /GS- /EHs-c- /GR- /Gy /MT /utf-8
         /DUNICODE /D_UNICODE /DWIN32 /D_WINDOWS /DNDEBUG
     )
     
-    target_link_options(cayy PRIVATE
+    target_link_options(zonkey PRIVATE
         /NODEFAULTLIB:msvcrt.lib /NODEFAULTLIB:msvcrtd.lib
         /NODEFAULTLIB:libcmtd.lib /NODEFAULTLIB:vcruntimed.lib /NODEFAULTLIB:ucrtd.lib
         /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF /MANIFEST:NO
     )
     
-    target_link_libraries(cayy PRIVATE
+    target_link_libraries(zonkey PRIVATE
         kernel32.lib user32.lib gdi32.lib shell32.lib advapi32.lib comctl32.lib
         libcmt.lib libvcruntime.lib libucrt.lib libcpmt.lib
     )

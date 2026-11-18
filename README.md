@@ -1,3 +1,22 @@
+# Zonkey — Bộ gõ tiếng Việt cho dân kỹ thuật (Windows 11)
+
+**Zonkey** dựng trên [Cay](https://github.com/tctvn/cay) của tctvn (GPL-3.0) và thêm **từ điển gõ kỹ thuật**: gõ một mạch câu tiếng Việt lẫn từ tiếng Anh/IT mà không phải tắt bật bộ gõ.
+
+```
+gõ:  hoom qua tooi mowis download 1 app tuwf google
+ra:  hôm qua tôi mới download 1 app từ google
+```
+
+- **Cách hoạt động:** từ nào có trong file `zonkey-dict.txt` (đặt cạnh `zonkey.exe`) thì luôn hiện đúng như đã gõ. Từ được trả về dạng gốc khi bạn nhấn Space, Enter, Tab hoặc dấu câu.
+- **Sửa từ điển:** mở `zonkey-dict.txt` bằng Notepad, mỗi dòng một từ (chỉ chữ a-z), dòng bắt đầu bằng `#` là ghi chú. Lưu lại rồi khởi động lại Zonkey.
+- **Từ điển luôn thắng:** nếu một từ trong từ điển trùng phím với từ tiếng Việt (ví dụ `max` và `mã`, `host` và `hót`), Zonkey chọn từ trong từ điển. Muốn gõ lại từ tiếng Việt đó thì xoá dòng tương ứng.
+- **Không chạy Cay và Zonkey cùng lúc:** hai bộ gõ sẽ cùng xử lý một phím.
+- **Build:** `cmake -S . -B build -G "Visual Studio 17 2022" -A x64`, rồi `cmake --build build --config Release --target zonkey`. Chạy test: `ctest --test-dir build -C Release`.
+
+Phần bên dưới là tài liệu gốc của Cay.
+
+---
+
 # 🌶️ Cay — Bộ gõ Telex Siêu Nhỏ Gọn Cho Coder
 
 [![Release](https://img.shields.io/github/v/tag/tctvn/cay?style=for-the-badge&color=FF4500&label=Version)](https://github.com/tctvn/cay/releases)

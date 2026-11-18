@@ -1,5 +1,0 @@
-# ninja log v5
-6	100	8038012480118997	CMakeFiles/cayime.dir/C_/Users/u/OneDrive/vscode/cay/src/core/CayData.cpp.o	c0e4452f7175b666
-10	126	8038012480378636	CMakeFiles/cayime.dir/C_/Users/u/OneDrive/vscode/cay/src/core/CayEngine.cpp.o	94eb51afe0133ee5
-1	790	8038012486911615	CMakeFiles/cayime.dir/telex_jni.cpp.o	54e0edbbe7bb1606
-794	911	8038012488195063	C:/Users/u/OneDrive/vscode/cay/src/platform/android/app/build/intermediates/cxx/Debug/583m35u1/obj/x86/libcayime.so	6be6987d4649b17

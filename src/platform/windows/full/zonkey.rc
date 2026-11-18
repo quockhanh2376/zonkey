@@ -52,8 +52,6 @@ BEGIN
     PUSHBUTTON      "Cấu hình Bảng gõ tắt...",IDC_BTN_OPEN_MACRO,20,95,120,20,WS_TABSTOP
     PUSHBUTTON      "Ứng dụng ngoại trừ...",IDC_BTN_OPEN_EXCLUDE,150,95,130,20,WS_TABSTOP
 
-    LTEXT           "Dựa trên Cay (github.com/tctvn/cay)",IDC_STATIC,10,130,180,10
-    LTEXT           "Giấy phép: GPL-3.0",IDC_STATIC,10,142,180,10
 
     // Nút đóng
     DEFPUSHBUTTON   "Đóng",IDOK,240,135,50,15

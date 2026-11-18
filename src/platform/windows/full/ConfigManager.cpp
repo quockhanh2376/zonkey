@@ -91,6 +91,15 @@ ConfigData ConfigManager::LoadConfig() {
     return data;
 }
 
+bool ConfigManager::IsAppDisabled(const ConfigData& data, const std::wstring& exeName) {
+    if (exeName.empty()) return false;
+    for (const auto& app : data.disabledApps) {
+        if (CompareStringOrdinal(app.c_str(), (int)app.size(), exeName.c_str(), (int)exeName.size(), TRUE) == CSTR_EQUAL)
+            return true;
+    }
+    return false;
+}
+
 void ConfigManager::SaveConfig(const ConfigData& data) {
     std::wstring path = GetConfigPath();
     

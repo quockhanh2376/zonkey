@@ -431,22 +431,26 @@ void ShowContextMenu(POINT pt) {
     DestroyMenu(hMenu);
 }
 
+// Cửa sổ đang được chọn có thuộc ứng dụng ngoại trừ không. Kiểm tra ở mỗi phím, nhớ
+// kết quả theo cửa sổ để không phải tra tên tiến trình mỗi lần.
+bool IsForegroundExcluded() {
+    static HWND s_hwnd = nullptr;
+    static size_t s_count = (size_t)-1;
+    static bool s_excluded = false;
+    HWND hwnd = GetForegroundWindow();
+    if (hwnd != s_hwnd || g_config.disabledApps.size() != s_count) {
+        s_hwnd = hwnd;
+        s_count = g_config.disabledApps.size();
+        s_excluded = ConfigManager::IsAppDisabled(g_config, GetProcessName(hwnd));
+    }
+    return s_excluded;
+}
+
 void CALLBACK OnForegroundChanged(HWINEVENTHOOK hWinEventHook, DWORD event, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
     if (hwnd && event == EVENT_SYSTEM_FOREGROUND) {
         std::wstring exeName = GetProcessName(hwnd);
         if (!exeName.empty()) {
-            bool shouldBeDisabled = false;
-            std::wstring exeLower = exeName;
-            for (auto& c : exeLower) c = towlower(c);
-            
-            for (const auto& app : g_config.disabledApps) {
-                std::wstring appLower = app;
-                for (auto& c : appLower) c = towlower(c);
-                if (exeLower == appLower) {
-                    shouldBeDisabled = true;
-                    break;
-                }
-            }
+            bool shouldBeDisabled = ConfigManager::IsAppDisabled(g_config, exeName);
             if (shouldBeDisabled && g_enabled) {
                 g_enabled = false;
                 UpdateTrayIcon();
@@ -551,6 +555,13 @@ Cay::KeyCode MapVKToKeyCode(DWORD vk) {
 void OnKeyDownHook(CayIME::InputHookManager* sender, CayIME::HookKeyEventArgs& e) {
     if (e.extraInfo == CayIME::InputInjector::MAGIC_EXTRA_INFO) return;
 
+    // Ứng dụng ngoại trừ (vd Remote Desktop, mRemoteNG): để nguyên mọi phím, kể cả phím tắt
+    // bật/tắt, để bộ gõ trên máy từ xa nhận được.
+    if (!g_capturingHotkey && IsForegroundExcluded()) {
+        g_engine.ResetFull();
+        return;
+    }
+
     bool isCtrlPressed = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
     bool isAltPressed  = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
     bool isWinPressed  = (GetAsyncKeyState(VK_LWIN) & 0x8000) != 0 || (GetAsyncKeyState(VK_RWIN) & 0x8000) != 0;
@@ -616,6 +627,7 @@ void OnKeyDownHook(CayIME::InputHookManager* sender, CayIME::HookKeyEventArgs& e
 
 void OnKeyUpHook(CayIME::InputHookManager* sender, CayIME::HookKeyEventArgs& e) {
     if (e.extraInfo == CayIME::InputInjector::MAGIC_EXTRA_INFO) return;
+    if (!g_capturingHotkey && IsForegroundExcluded()) return;
 
     bool isCtrlPressed = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
     bool isAltPressed  = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;

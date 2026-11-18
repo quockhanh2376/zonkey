@@ -13,8 +13,8 @@ IDR_TECH_DICT RCDATA "zonkey-dict.txt"
 
 // Thông tin phiên bản (Properties -> Details). Cập nhật số phiên bản mỗi lần phát hành.
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     1,0,5,0
-PRODUCTVERSION  1,0,5,0
+FILEVERSION     1,0,6,0
+PRODUCTVERSION  1,0,6,0
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          VOS_NT_WINDOWS32
@@ -27,12 +27,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Zonkey"
             VALUE "FileDescription",  "Zonkey - Vietnamese input method for developers"
-            VALUE "FileVersion",      "1.0.5"
+            VALUE "FileVersion",      "1.0.6"
             VALUE "InternalName",     "zonkey"
             VALUE "LegalCopyright",   "GPL-3.0. Based on Cay (github.com/tctvn/cay)"
             VALUE "OriginalFilename", "zonkey.exe"
             VALUE "ProductName",      "Zonkey"
-            VALUE "ProductVersion",   "1.0.5"
+            VALUE "ProductVersion",   "1.0.6"
         END
     END
     BLOCK "VarFileInfo"

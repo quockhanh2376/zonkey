@@ -6,6 +6,7 @@
 #include "CayEngine.h"
 #include "TechDictionary.h"
 #include "Shortcut.h"
+#include "ConfigManager.h"
 
 static std::wstring g_screen;
 static int g_failures = 0;
@@ -236,6 +237,16 @@ static void TestShortcutIsCreated() {
     DeleteFileW(lnk.c_str());
 }
 
+static void TestExcludedApps() {
+    ConfigData cfg;
+    cfg.disabledApps = { L"mstsc.exe", L"mRemoteNG.exe" };
+    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"mRemoteNG.exe"), true);
+    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"MREMOTENG.EXE"), true);  // case-insensitive
+    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"mstsc.exe"), true);
+    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"notepad.exe"), false);
+    CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L""), false);
+}
+
 int wmain(int argc, wchar_t** argv) {
     SetConsoleOutputCP(CP_UTF8);
     TestCoreHook();
@@ -244,6 +255,7 @@ int wmain(int argc, wchar_t** argv) {
     TestEmbeddedList();
     TestPrepareUserFile();
     TestShortcutIsCreated();
+    TestExcludedApps();
     if (argc > 1) TestBundledFile(argv[1]);
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

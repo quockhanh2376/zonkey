@@ -27,6 +27,10 @@ class ConfigManager {
 public:
     static ConfigData LoadConfig();
     static void SaveConfig(const ConfigData& data);
+
+    // `exeName` (vd "mRemoteNG.exe") có trong danh sách ứng dụng ngoại trừ không,
+    // không phân biệt hoa thường.
+    static bool IsAppDisabled(const ConfigData& data, const std::wstring& exeName);
     
 private:
     static std::wstring GetConfigPath();

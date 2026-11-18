@@ -77,6 +77,7 @@ if(WIN32)
     add_executable(zonkey-tests ${CORE_SOURCES}
         src/platform/windows/full/TechDictionary.cpp
         src/platform/windows/full/Shortcut.cpp
+        src/platform/windows/full/ConfigManager.cpp
         tests/zonkey_tests.cpp
         ${CMAKE_CURRENT_BINARY_DIR}/zonkey_tests.rc)
     set_property(SOURCE ${CMAKE_CURRENT_BINARY_DIR}/zonkey_tests.rc APPEND PROPERTY OBJECT_DEPENDS

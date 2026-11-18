@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <unordered_set>
+#include "resource.h"
 
 namespace TechDictionary {
 
@@ -9,7 +10,9 @@ static const size_t kMaxWordLen = 63; // engine buffer là 64
 
 static std::unordered_set<std::wstring> g_words;
 
-static void AddFromText(const std::string& utf8) {
+// Gọi `fn(word, remove)` cho mỗi dòng hợp lệ. `remove` = dòng bắt đầu bằng '-'.
+template <class Fn>
+static void ForEachWord(const std::string& utf8, Fn fn) {
     size_t pos = 0;
     if (utf8.compare(0, 3, "\xEF\xBB\xBF") == 0) pos = 3; // BOM của Notepad
 
@@ -22,8 +25,15 @@ static void AddFromText(const std::string& utf8) {
         while (b > a && (utf8[b - 1] == ' ' || utf8[b - 1] == '\t' || utf8[b - 1] == '\r')) b--;
         pos = end + 1;
 
+        if (a == b || utf8[a] == '#') continue;
+        bool remove = (utf8[a] == '-');
+        if (remove) {
+            a++;
+            while (a < b && (utf8[a] == ' ' || utf8[a] == '\t')) a++; // cho phép "- max"
+        }
+
         size_t len = b - a;
-        if (len == 0 || len > kMaxWordLen || utf8[a] == '#') continue;
+        if (len == 0 || len > kMaxWordLen) continue;
 
         std::wstring word;
         for (size_t i = a; i < b; i++) {
@@ -32,13 +42,21 @@ static void AddFromText(const std::string& utf8) {
             if (c < 'a' || c > 'z') { word.clear(); break; }
             word.push_back((wchar_t)c);
         }
-        if (!word.empty()) g_words.insert(word);
+        if (!word.empty()) fn(word, remove);
     }
+}
+
+void ApplyUserText(const std::string& utf8) {
+    ForEachWord(utf8, [](const std::wstring& w, bool remove) {
+        if (remove) g_words.erase(w); else g_words.insert(w);
+    });
 }
 
 void LoadFromText(const std::string& utf8) {
     g_words.clear();
-    AddFromText(utf8);
+    ForEachWord(utf8, [](const std::wstring& w, bool remove) {
+        if (!remove) g_words.insert(w);
+    });
 }
 
 static std::string ReadWholeFile(const std::wstring& path) {
@@ -61,35 +79,75 @@ void LoadFromFile(const std::wstring& path) {
     LoadFromText(ReadWholeFile(path));
 }
 
-void AddFromFile(const std::wstring& path) {
-    AddFromText(ReadWholeFile(path));
+void ApplyUserFile(const std::wstring& path) {
+    ApplyUserText(ReadWholeFile(path));
 }
 
-void CreateUserFileIfMissing(const std::wstring& path) {
-    // CREATE_NEW: thất bại nếu file đã có, nên không bao giờ ghi đè từ của người dùng.
-    HANDLE hFile = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+bool LoadBundled() {
+    HRSRC res = FindResourceW(nullptr, MAKEINTRESOURCEW(IDR_TECH_DICT), MAKEINTRESOURCEW(10) /* RT_RCDATA */);
+    if (!res) { g_words.clear(); return false; }
+    HGLOBAL data = LoadResource(nullptr, res);
+    const char* bytes = data ? (const char*)LockResource(data) : nullptr;
+    if (!bytes) { g_words.clear(); return false; }
+    LoadFromText(std::string(bytes, SizeofResource(nullptr, res)));
+    return true;
+}
+
+static bool FileExists(const std::wstring& path) {
+    return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+void PrepareUserFile(const std::wstring& dir) {
+    const std::wstring dictPath = dir + L"zonkey-dict.txt";
+    const std::wstring oldUserPath = dir + L"zonkey-dict-user.txt";
+
+    // Bản <= 1.0.4 để danh sách có sẵn ở zonkey-dict.txt; nay danh sách đó nằm trong exe.
+    static const char kOldHeader[] = "# Zonkey - từ điển gõ kỹ thuật";
+    std::string existing = ReadWholeFile(dictPath);
+    size_t start = (existing.compare(0, 3, "\xEF\xBB\xBF") == 0) ? 3 : 0;
+    if (existing.compare(start, sizeof(kOldHeader) - 1, kOldHeader) == 0) {
+        MoveFileExW(dictPath.c_str(), (dir + L"zonkey-dict.old.txt").c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+    if (FileExists(dictPath)) return;
+
+    std::string text =
+        "# Zonkey - từ điển của bạn\r\n"
+        "# Zonkey đã có sẵn hơn 1.000 từ IT bên trong. File này để bạn thêm hoặc bỏ bớt.\r\n"
+        "# Thêm từ: mỗi dòng một từ (chỉ chữ a-z), ví dụ:  mycompany\r\n"
+        "# Bỏ một từ có sẵn (để gõ lại từ tiếng Việt trùng phím): thêm dấu trừ, ví dụ:  -max\r\n"
+        "# Dòng bắt đầu bằng # là ghi chú. Sửa xong hãy khởi động lại Zonkey.\r\n";
+
+    bool migrated = false;
+    if (FileExists(oldUserPath)) {
+        ForEachWord(ReadWholeFile(oldUserPath), [&](const std::wstring& w, bool remove) {
+            if (remove) text += '-';
+            for (wchar_t c : w) text += (char)c;
+            text += "\r\n";
+        });
+        migrated = true;
+    }
+
+    HANDLE hFile = CreateFileW(dictPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hFile == INVALID_HANDLE_VALUE) return;
-    static const char text[] =
-        "# Zonkey - từ điển riêng của bạn\r\n"
-        "# Mỗi dòng một từ (chỉ chữ a-z). Từ ở đây được cộng thêm vào zonkey-dict.txt\r\n"
-        "# và luôn hiện đúng như đã gõ. File này không bị ghi đè khi cập nhật Zonkey.\r\n"
-        "# Sửa xong hãy khởi động lại Zonkey. Dòng bắt đầu bằng # là ghi chú.\r\n";
     DWORD written = 0;
-    WriteFile(hFile, text, sizeof(text) - 1, &written, nullptr);
+    BOOL ok = WriteFile(hFile, text.data(), (DWORD)text.size(), &written, nullptr);
     CloseHandle(hFile);
+
+    // Chỉ cất file cũ sau khi đã ghi xong file mới, để không bao giờ mất từ của người dùng.
+    if (migrated && ok && written == text.size()) {
+        MoveFileExW(oldUserPath.c_str(), (dir + L"zonkey-dict-user.old.txt").c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
 }
 
-static std::wstring NextToExe(const wchar_t* fileName) {
+std::wstring AppDir() {
     wchar_t path[MAX_PATH];
     GetModuleFileNameW(nullptr, path, MAX_PATH);
     std::wstring p(path);
     size_t slash = p.find_last_of(L"\\/");
-    if (slash == std::wstring::npos) return fileName;
-    return p.substr(0, slash + 1) + fileName;
+    return (slash == std::wstring::npos) ? std::wstring() : p.substr(0, slash + 1);
 }
 
-std::wstring DefaultPath() { return NextToExe(L"zonkey-dict.txt"); }
-std::wstring UserPath() { return NextToExe(L"zonkey-dict-user.txt"); }
+std::wstring UserPath() { return AppDir() + L"zonkey-dict.txt"; }
 
 bool Contains(const wchar_t* word, int len) {
     if (!word || len <= 0) return false;

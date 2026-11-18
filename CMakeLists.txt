@@ -45,11 +45,10 @@ if(WIN32)
     add_executable(zonkey WIN32 ${CORE_SOURCES} ${PLATFORM_FULL_SOURCES} ${PLATFORM_SHARED_SOURCES})
     target_include_directories(zonkey PRIVATE src/core src/platform/windows/shared src/platform/windows/full)
 
-    # Từ điển gõ kỹ thuật đi kèm, đặt cạnh zonkey.exe
-    add_custom_command(TARGET zonkey POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/full/zonkey-dict.txt
-            $<TARGET_FILE_DIR:zonkey>/zonkey-dict.txt)
+    # Từ điển có sẵn được nhúng qua zonkey.rc; build lại khi danh sách hoặc manifest đổi.
+    set_property(SOURCE src/platform/windows/full/zonkey.rc APPEND PROPERTY OBJECT_DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/full/zonkey-dict.txt
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/full/zonkey.manifest)
 
     target_compile_options(zonkey PRIVATE
         /W3 /O1 /Os /GS- /EHs-c- /GR- /Gy /MT /utf-8
@@ -70,10 +69,18 @@ if(WIN32)
     # -----------------------------------------------------------------------
     # Tests (zonkey-tests.exe) - console program, exit code 0 = pass
     # -----------------------------------------------------------------------
+    # Test cũng nhúng đúng danh sách có sẵn, để kiểm tra LoadBundled() như trong app.
+    file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/full/zonkey-dict.txt" ZONKEY_DICT_NATIVE)
+    string(REPLACE "\\" "\\\\" ZONKEY_DICT_RC_PATH "${ZONKEY_DICT_NATIVE}")
+    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/zonkey_tests.rc
+        "#include \"resource.h\"\nIDR_TECH_DICT RCDATA \"${ZONKEY_DICT_RC_PATH}\"\n")
     add_executable(zonkey-tests ${CORE_SOURCES}
         src/platform/windows/full/TechDictionary.cpp
         src/platform/windows/full/Shortcut.cpp
-        tests/zonkey_tests.cpp)
+        tests/zonkey_tests.cpp
+        ${CMAKE_CURRENT_BINARY_DIR}/zonkey_tests.rc)
+    set_property(SOURCE ${CMAKE_CURRENT_BINARY_DIR}/zonkey_tests.rc APPEND PROPERTY OBJECT_DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/full/zonkey-dict.txt)
     target_include_directories(zonkey-tests PRIVATE src/core src/platform/windows/full)
     target_compile_options(zonkey-tests PRIVATE /W3 /EHsc /utf-8 /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS)
     enable_testing()

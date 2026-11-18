@@ -23,10 +23,10 @@ jobs:
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
 
-      - name: Package zonkey.zip (one folder with the app and its dictionary)
+      - name: Package zonkey.zip (one folder with the app; the IT word list is built into zonkey.exe)
         run: |
           New-Item -ItemType Directory -Force dist/zonkey | Out-Null
-          Copy-Item build/Release/zonkey.exe, build/Release/zonkey-dict.txt dist/zonkey/
+          Copy-Item build/Release/zonkey.exe dist/zonkey/
           Compress-Archive -Path dist/zonkey -DestinationPath zonkey.zip
 
       - name: Publish to GitHub Releases

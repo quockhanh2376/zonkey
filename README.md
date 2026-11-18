@@ -3,15 +3,13 @@ Zonkey tích hợp từ điển gõ kỹ thuật: giúp bạn gõ một mạch c
 
 gõ:  hoom qua tooi mowis download 1 app tuwf google
 ra:  hôm qua tôi mới download 1 app từ google
-Cách hoạt động: từ nào có trong file zonkey-dict.txt (đặt cạnh zonkey.exe) thì luôn hiện đúng như đã gõ. Từ được trả về dạng gốc khi bạn nhấn Space, Enter, Tab hoặc dấu câu.
+Cách hoạt động: Zonkey có sẵn hơn 1.000 từ IT (tên công ty, nền tảng, thuật ngữ) bên trong zonkey.exe. Từ nào có trong từ điển thì luôn hiện đúng như đã gõ. Từ được trả về dạng gốc khi bạn nhấn Space, Enter, Tab hoặc dấu câu.
 
-Sửa từ điển: mở zonkey-dict.txt bằng Notepad, mỗi dòng một từ (chỉ chữ a-z), dòng bắt đầu bằng # là ghi chú. Lưu lại rồi khởi động lại Zonkey.
+Cài đặt: tải zonkey.zip ở trang Releases, giải nén ra một thư mục rồi chạy zonkey.exe. Lần chạy đầu Zonkey tạo shortcut trên Desktop. Cập nhật thì giải nén đè lên thư mục cũ.
 
-Cài đặt: tải zonkey.zip ở trang Releases, giải nén ra một thư mục rồi chạy zonkey.exe. Cập nhật thì giải nén đè lên thư mục cũ.
+Từ điển của bạn: chỉ có một file, zonkey-dict.txt cạnh zonkey.exe (Zonkey tự tạo ở lần chạy đầu; mở nhanh bằng menu khay "Mở từ điển"). Mỗi dòng một từ (chỉ chữ a-z) để thêm; ghi dấu trừ phía trước để bỏ một từ có sẵn, ví dụ -max. Dòng bắt đầu bằng # là ghi chú. Lưu lại rồi khởi động lại Zonkey. File này không bị ghi đè khi cập nhật.
 
-Từ riêng của bạn: lần chạy đầu Zonkey tự tạo file zonkey-dict-user.txt cạnh zonkey.exe (cùng định dạng). Các từ trong đó được cộng thêm vào danh sách kèm sẵn và không bị ghi đè khi cập nhật Zonkey.
-
-Từ điển luôn thắng: nếu một từ trong từ điển trùng phím với từ tiếng Việt (ví dụ max và mã, host và hót), Zonkey chọn từ trong từ điển. Muốn gõ lại từ tiếng Việt đó thì xoá dòng tương ứng.
+Từ điển luôn thắng: nếu một từ trong từ điển trùng phím với từ tiếng Việt (ví dụ max và mã, host và hót), Zonkey chọn từ trong từ điển. Muốn gõ lại từ tiếng Việt đó thì thêm dòng -max (hoặc -host...) vào zonkey-dict.txt.
 
 Build: cmake -S . -B build -G "Visual Studio 17 2022" -A x64, rồi cmake --build build --config Release --target zonkey. Chạy test: ctest --test-dir build -C Release.
 

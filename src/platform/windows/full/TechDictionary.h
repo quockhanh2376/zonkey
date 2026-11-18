@@ -3,27 +3,38 @@
 #include <string>
 
 // Từ điển gõ kỹ thuật của Zonkey: danh sách từ luôn được giữ nguyên như đã gõ.
-// File: UTF-8, mỗi dòng một từ (chỉ chữ a-z, tối đa 63 ký tự), dòng bắt đầu bằng #
-// là ghi chú. Dòng không hợp lệ bị bỏ qua.
+//
+// - Danh sách có sẵn (zonkey-dict.txt trong mã nguồn) được nhúng vào zonkey.exe.
+// - Người dùng chỉ có một file: zonkey-dict.txt cạnh zonkey.exe. Mỗi dòng một từ để
+//   thêm, hoặc "-từ" để bỏ một từ có sẵn. Dòng bắt đầu bằng # là ghi chú.
+// - Chỉ nhận chữ a-z, tối đa 63 ký tự; dòng không hợp lệ bị bỏ qua.
 namespace TechDictionary {
 
-// Thay toàn bộ danh sách hiện tại bằng nội dung `utf8`.
+// Thay toàn bộ danh sách bằng nội dung `utf8` (định dạng danh sách có sẵn).
 void LoadFromText(const std::string& utf8);
 
-// Đọc file tại `path`. Không đọc được thì danh sách rỗng (tính năng tắt).
+// Thay toàn bộ danh sách bằng nội dung file. Không đọc được thì danh sách rỗng.
 void LoadFromFile(const std::wstring& path);
 
-// Thêm các từ trong file tại `path` vào danh sách hiện tại. Không có file thì thôi.
-void AddFromFile(const std::wstring& path);
+// Thay toàn bộ danh sách bằng danh sách nhúng trong file chạy. Trả về false nếu không có.
+bool LoadBundled();
 
-// Tạo file từ điển riêng (chỉ có phần hướng dẫn) tại `path` nếu chưa có.
-// File đã tồn tại thì không đụng tới.
-void CreateUserFileIfMissing(const std::wstring& path);
+// Áp dụng từ của người dùng lên danh sách hiện tại: "từ" để thêm, "-từ" để bỏ.
+void ApplyUserText(const std::string& utf8);
+void ApplyUserFile(const std::wstring& path);
 
-// zonkey-dict.txt nằm cạnh file chạy: danh sách kèm sẵn, bị ghi đè khi cập nhật app.
-std::wstring DefaultPath();
+// Chuẩn bị file từ điển của người dùng trong thư mục `dir` (kết thúc bằng '\'):
+// - zonkey-dict.txt kiểu cũ (danh sách có sẵn của bản <= 1.0.4) được đổi tên thành
+//   zonkey-dict.old.txt;
+// - từ trong zonkey-dict-user.txt (bản <= 1.0.4) được chuyển sang zonkey-dict.txt,
+//   file cũ đổi tên thành zonkey-dict-user.old.txt;
+// - chưa có zonkey-dict.txt thì tạo mới kèm hướng dẫn. File đã có thì không đụng tới.
+void PrepareUserFile(const std::wstring& dir);
 
-// zonkey-dict-user.txt nằm cạnh file chạy: từ riêng của người dùng, app không ghi đè.
+// Thư mục chứa file chạy, kết thúc bằng '\'.
+std::wstring AppDir();
+
+// zonkey-dict.txt cạnh file chạy.
 std::wstring UserPath();
 
 // Khớp chữ ký Cay::TelexEngine::DictLookupFunc. `word` là chữ thường a-z.

@@ -29,6 +29,7 @@
 #define IDM_EXIT 1004
 #define IDM_SETTINGS 1005
 #define IDM_RESTART_ADMIN 1006
+#define IDM_OPEN_DICT 1007
 
 HWND g_hWnd = nullptr;
 HWND g_hDlg = nullptr;
@@ -290,8 +291,8 @@ HICON CreateTrayIcon(const wchar_t* letter, COLORREF textColor) {
 
     SetTextColor(hMemDC, textColor);
     SetBkMode(hMemDC, TRANSPARENT);
-    // Chữ cao hơn ô 15% (phần thừa là khoảng trống trên/dưới của font, chữ vẫn nằm gọn trong ô)
-    HFONT hFont = CreateFontW(MulDiv(height, 115, 100), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, L"Arial");
+    // Chữ cao hơn ô 27% (phần thừa là khoảng trống trên/dưới của font, chữ vẫn nằm gọn trong ô)
+    HFONT hFont = CreateFontW(MulDiv(height, 127, 100), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, L"Arial");
     HFONT hOldFont = (HFONT)SelectObject(hMemDC, hFont);
     DrawTextW(hMemDC, letter, -1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     
@@ -416,6 +417,7 @@ void Toggle() {
 void ShowContextMenu(POINT pt) {
     HMENU hMenu = CreatePopupMenu();
     AppendMenuW(hMenu, MF_STRING, IDM_SETTINGS, L"Cấu hình Zonkey");
+    AppendMenuW(hMenu, MF_STRING, IDM_OPEN_DICT, L"Mở từ điển");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(hMenu, MF_STRING, IDM_RESTART_ADMIN, L"Mở lại quyền admin");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
@@ -477,6 +479,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         switch (LOWORD(wParam)) {
         case IDM_TOGGLE: Toggle(); break;
         case IDM_SETTINGS: ShowSettings(); break;
+        case IDM_OPEN_DICT:
+            // Mở bằng Notepad; sửa xong cần khởi động lại Zonkey để nạp lại.
+            ShellExecuteW(hWnd, L"open", L"notepad.exe", TechDictionary::UserPath().c_str(), nullptr, SW_SHOWNORMAL);
+            break;
         case IDM_AUTOSTART: ToggleAutoStart(); break;
         case IDM_RESTART_ADMIN:
             {
@@ -746,9 +752,9 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     g_hookManager->KeyUp = OnKeyUpHook;
     g_engine.OnInjectText = CayIME::InputInjector::ReplaceText;
     g_engine.OnMacroLookup = MacroLookupCallback;
-    TechDictionary::LoadFromFile(TechDictionary::DefaultPath());
-    TechDictionary::CreateUserFileIfMissing(TechDictionary::UserPath());
-    TechDictionary::AddFromFile(TechDictionary::UserPath());
+    TechDictionary::LoadBundled();
+    TechDictionary::PrepareUserFile(TechDictionary::AppDir());
+    TechDictionary::ApplyUserFile(TechDictionary::UserPath());
     g_engine.OnDictLookup = TechDictionary::Contains;
     g_hookManager->MouseClick = OnMouseClickHook;
 

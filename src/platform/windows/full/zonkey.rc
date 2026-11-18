@@ -5,10 +5,16 @@
 // Icon của zonkey.exe (hiện ở Explorer và shortcut trên Desktop)
 1 ICON "zonkey.ico"
 
+// Manifest: chữ nét ở màn hình phóng to (DPI aware), nút và ô nhập kiểu Windows mới.
+1 24 "zonkey.manifest"
+
+// Danh sách từ IT có sẵn, nhúng vào file chạy (người dùng chỉ sửa zonkey-dict.txt của mình)
+IDR_TECH_DICT RCDATA "zonkey-dict.txt"
+
 // Thông tin phiên bản (Properties -> Details). Cập nhật số phiên bản mỗi lần phát hành.
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     1,0,4,0
-PRODUCTVERSION  1,0,4,0
+FILEVERSION     1,0,5,0
+PRODUCTVERSION  1,0,5,0
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          VOS_NT_WINDOWS32
@@ -21,12 +27,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Zonkey"
             VALUE "FileDescription",  "Zonkey - Vietnamese input method for developers"
-            VALUE "FileVersion",      "1.0.4"
+            VALUE "FileVersion",      "1.0.5"
             VALUE "InternalName",     "zonkey"
             VALUE "LegalCopyright",   "GPL-3.0. Based on Cay (github.com/tctvn/cay)"
             VALUE "OriginalFilename", "zonkey.exe"
             VALUE "ProductName",      "Zonkey"
-            VALUE "ProductVersion",   "1.0.4"
+            VALUE "ProductVersion",   "1.0.5"
         END
     END
     BLOCK "VarFileInfo"
@@ -39,7 +45,7 @@ END
 IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 300, 160
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Zonkey - Cấu hình"
-FONT 9, "Segoe UI", 400, 0, 0x1
+FONT 10, "Segoe UI", 400, 0, 0x1
 BEGIN
     LTEXT           "Zonkey - Bộ gõ tiếng Việt cho dân kỹ thuật",IDC_STATIC,10,10,200,10
     
@@ -60,7 +66,7 @@ END
 IDD_MACRO_DIALOG DIALOGEX 0, 0, 300, 160
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Bảng Gõ Tắt (Macro)"
-FONT 9, "Segoe UI", 400, 0, 0x1
+FONT 10, "Segoe UI", 400, 0, 0x1
 BEGIN
     LISTBOX         IDC_LST_MACROS,10,10,280,90,LBS_SORT | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | WS_VSCROLL | WS_TABSTOP
     LTEXT           "(Nhấp đúp một mục ở trên để xoá/sửa)",IDC_STATIC,10,105,280,10
@@ -76,7 +82,7 @@ END
 IDD_EXCLUDE_DIALOG DIALOGEX 0, 0, 300, 150
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Danh sách loại trừ"
-FONT 9, "Segoe UI", 400, 0, 0x1
+FONT 10, "Segoe UI", 400, 0, 0x1
 BEGIN
     AUTOCHECKBOX    "Tự động ghi nhớ khi dùng phím tắt tắt bộ gõ",IDC_CHK_AUTO_REMEMBER,10,10,280,10
     LISTBOX         IDC_LST_DISABLED_APPS,10,25,280,80,LBS_SORT | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | WS_VSCROLL | WS_TABSTOP

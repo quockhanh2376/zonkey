@@ -116,28 +116,87 @@ static void TestLoader() {
     CHECK_EQ(TechDictionary::Count(), 0);                    // missing file = feature off
 
     TechDictionary::LoadFromText("max\n");
-    TechDictionary::AddFromFile(L"Z:\\no\\such\\zonkey-dict-user.txt");
+    TechDictionary::ApplyUserFile(L"Z:\\no\\such\\zonkey-dict.txt");
     CHECK_EQ(TechDictionary::Count(), 1);                    // missing user file keeps the list
 }
 
-static void TestUserFileIsAdded(const wchar_t* bundledPath) {
-    wchar_t dir[MAX_PATH], userPath[MAX_PATH];
-    GetTempPathW(MAX_PATH, dir);
-    GetTempFileNameW(dir, L"zk", 0, userPath);
-    FILE* f = _wfopen(userPath, L"wb");
-    CHECK_EQ(f != nullptr, true);
-    if (!f) return;
-    fputs("# personal words\r\nTenrieng\r\n", f);
-    fclose(f);
-
-    TechDictionary::LoadFromFile(bundledPath);
-    int bundled = TechDictionary::Count();
-    TechDictionary::AddFromFile(userPath);
-    DeleteFileW(userPath);
-
-    CHECK_EQ(TechDictionary::Count(), bundled + 1);
+static void TestUserAddAndRemove() {
+    TechDictionary::LoadFromText("max\ngoogle\n-ignored\n"); // '-' lines mean nothing in the bundled list
+    CHECK_EQ(TechDictionary::Count(), 2);
+    TechDictionary::ApplyUserText("# mine\r\n-max\r\nTenrieng\r\n- google \r\n-notthere\r\n");
+    CHECK_EQ(TechDictionary::Contains(L"max", 3), false);    // "-max" removes a bundled word
+    CHECK_EQ(TechDictionary::Contains(L"google", 6), false); // spaces around the word are fine
     CHECK_EQ(TechDictionary::Contains(L"tenrieng", 8), true);
-    CHECK_EQ(TechDictionary::Contains(L"google", 6), true);   // bundled words still there
+    CHECK_EQ(TechDictionary::Count(), 1);
+
+    Cay::TelexEngine e;
+    e.OnDictLookup = TechDictionary::Contains;
+    CHECK_EQ(Type(e, "max "), L"mã ");                       // removed word types Vietnamese again
+}
+
+static void TestEmbeddedList() {
+    CHECK_EQ(TechDictionary::LoadBundled(), true);
+    CHECK_EQ(TechDictionary::Count() > 1000, true);
+    CHECK_EQ(TechDictionary::Contains(L"google", 6), true);
+    CHECK_EQ(TechDictionary::Contains(L"gif", 3), false);    // commented out in the list
+}
+
+static std::wstring TempDir(const wchar_t* name) {
+    wchar_t tmp[MAX_PATH];
+    GetTempPathW(MAX_PATH, tmp);
+    std::wstring dir = std::wstring(tmp) + name + L"\\";
+    CreateDirectoryW(dir.c_str(), nullptr);
+    for (const wchar_t* f : { L"zonkey-dict.txt", L"zonkey-dict.old.txt", L"zonkey-dict-user.txt", L"zonkey-dict-user.old.txt" })
+        DeleteFileW((dir + f).c_str());
+    return dir;
+}
+
+static void WriteText(const std::wstring& path, const char* text) {
+    FILE* f = _wfopen(path.c_str(), L"wb");
+    if (f) { fputs(text, f); fclose(f); }
+}
+
+static bool Exists(const std::wstring& path) {
+    return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+static void TestPrepareUserFile() {
+    // Fresh folder: a new file with only instructions.
+    std::wstring fresh = TempDir(L"zonkey-test-fresh");
+    TechDictionary::PrepareUserFile(fresh);
+    CHECK_EQ(Exists(fresh + L"zonkey-dict.txt"), true);
+    TechDictionary::LoadFromText("");
+    TechDictionary::ApplyUserFile(fresh + L"zonkey-dict.txt");
+    CHECK_EQ(TechDictionary::Count(), 0);
+
+    // Existing new-style file: never touched.
+    WriteText(fresh + L"zonkey-dict.txt", "# Zonkey - từ điển của bạn\r\nmyword\r\n");
+    TechDictionary::PrepareUserFile(fresh);
+    TechDictionary::LoadFromText("");
+    TechDictionary::ApplyUserFile(fresh + L"zonkey-dict.txt");
+    CHECK_EQ(TechDictionary::Contains(L"myword", 6), true);
+    CHECK_EQ(Exists(fresh + L"zonkey-dict.old.txt"), false);
+
+    // Upgrade from <= 1.0.4: old bundled list put aside, personal words moved into the one file.
+    std::wstring old = TempDir(L"zonkey-test-upgrade");
+    WriteText(old + L"zonkey-dict.txt", "\xEF\xBB\xBF# Zonkey - từ điển gõ kỹ thuật (IT)\r\nadd\r\nmax\r\n");
+    WriteText(old + L"zonkey-dict-user.txt", "# Zonkey - từ điển riêng của bạn\r\naswig\r\nTenrieng\r\n");
+    TechDictionary::PrepareUserFile(old);
+    CHECK_EQ(Exists(old + L"zonkey-dict.old.txt"), true);
+    CHECK_EQ(Exists(old + L"zonkey-dict-user.old.txt"), true);
+    CHECK_EQ(Exists(old + L"zonkey-dict-user.txt"), false);
+    TechDictionary::LoadFromText("");
+    TechDictionary::ApplyUserFile(old + L"zonkey-dict.txt");
+    CHECK_EQ(TechDictionary::Contains(L"aswig", 5), true);
+    CHECK_EQ(TechDictionary::Contains(L"tenrieng", 8), true);
+    CHECK_EQ(TechDictionary::Contains(L"max", 3), false);    // old bundled words are not copied
+    CHECK_EQ(TechDictionary::Count(), 2);
+
+    // Running again changes nothing.
+    TechDictionary::PrepareUserFile(old);
+    TechDictionary::LoadFromText("");
+    TechDictionary::ApplyUserFile(old + L"zonkey-dict.txt");
+    CHECK_EQ(TechDictionary::Count(), 2);
 }
 
 static void TestBundledFile(const wchar_t* path) {
@@ -165,26 +224,6 @@ static void TestBundledFile(const wchar_t* path) {
     fclose(f);
 }
 
-static void TestUserFileIsCreatedOnce() {
-    wchar_t dir[MAX_PATH];
-    GetTempPathW(MAX_PATH, dir);
-    std::wstring path = std::wstring(dir) + L"zonkey-test-user-dict.txt";
-    DeleteFileW(path.c_str());
-
-    TechDictionary::CreateUserFileIfMissing(path);
-    CHECK_EQ(GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES, true);
-    TechDictionary::LoadFromFile(path);
-    CHECK_EQ(TechDictionary::Count(), 0);                    // only comments inside
-
-    FILE* f = _wfopen(path.c_str(), L"ab");
-    CHECK_EQ(f != nullptr, true);
-    if (f) { fputs("myword\r\n", f); fclose(f); }
-    TechDictionary::CreateUserFileIfMissing(path);           // must not overwrite
-    TechDictionary::LoadFromFile(path);
-    CHECK_EQ(TechDictionary::Contains(L"myword", 6), true);
-    DeleteFileW(path.c_str());
-}
-
 static void TestShortcutIsCreated() {
     wchar_t dir[MAX_PATH], exe[MAX_PATH];
     GetTempPathW(MAX_PATH, dir);
@@ -201,9 +240,11 @@ int wmain(int argc, wchar_t** argv) {
     SetConsoleOutputCP(CP_UTF8);
     TestCoreHook();
     TestLoader();
-    TestUserFileIsCreatedOnce();
+    TestUserAddAndRemove();
+    TestEmbeddedList();
+    TestPrepareUserFile();
     TestShortcutIsCreated();
-    if (argc > 1) { TestBundledFile(argv[1]); TestUserFileIsAdded(argv[1]); }
+    if (argc > 1) TestBundledFile(argv[1]);
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }
     printf("all checks passed\n");

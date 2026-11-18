@@ -123,7 +123,9 @@ namespace CayIME {
         [s drawAtPoint:NSMakePoint(x, y)];
         return YES;
     }];
-    image.template = NO; // giữ màu, không để macOS tô lại thành đen/trắng
+    // Giữ màu, không để macOS tô lại thành đen/trắng. Không viết `image.template`:
+    // trong file .mm (Objective-C++), `template` là từ khoá của C++.
+    [image setTemplate:NO];
     return image;
 }
 

@@ -24,6 +24,7 @@
 
 #define IDR_TECH_DICT       201
 #define IDC_LBL_VERSION     1016
+#define IDC_CHK_EXTRA_INITIALS 1017
 
 // Phiên bản Zonkey: sửa ở đây mỗi lần phát hành (dùng cho Properties -> Details và cửa sổ cấu hình).
 #define ZONKEY_VERSION_NUM  1,0,8,0

@@ -25,6 +25,8 @@ struct ConfigData {
     
     // Engine options
     bool autoRestore = true;
+    // f, j, w, z làm phụ âm đầu (zui zẻ, fải, jờ). Mặc định tắt để không ảnh hưởng gõ tiếng Anh.
+    bool extraInitials = false;
 };
 
 class ConfigManager {

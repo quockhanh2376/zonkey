@@ -53,6 +53,8 @@ public:
     InjectTextFunc OnInjectText = nullptr;
 
     bool autoRestoreEnabled = true;
+    // Cho phép f, j, w, z làm phụ âm đầu (zui zẻ, fải, jờ). Tắt: từ bắt đầu bằng 4 chữ này là tiếng Anh.
+    bool allowExtraInitials = false;
     InputMethod inputMethod = InputMethod::Telex;
 
 private:

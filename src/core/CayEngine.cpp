@@ -336,7 +336,8 @@ static bool IsLikelyEnglishWord(const wchar_t* text, int len) {
 // ---------------------------------------------------------------------------
 // LEVEL 2: Validator cấu trúc — Kiểm tra âm tiết bằng cách walk pointer
 // ---------------------------------------------------------------------------
-static bool IsCompleteSyllable(const wchar_t* s, int len) {
+// extraInitials: chấp nhận f, j, w, z làm phụ âm đầu (công tắc trong Cấu hình).
+static bool IsCompleteSyllable(const wchar_t* s, int len, bool extraInitials) {
     if (len == 0 || len > 20) return false;
 
     // Bảng phụ âm đầu, sắp xếp: dài trước để tránh match ngắn hơn (đã có tiếng Việt)
@@ -346,6 +347,7 @@ static bool IsCompleteSyllable(const wchar_t* s, int len) {
         L"b", L"c", L"d", L"g", L"h", L"k",
         L"l", L"m", L"n", L"p", L"r", L"s",
         L"t", L"v", L"x",
+        L"f", L"j", L"w", L"z", // phụ âm đầu kiểu gõ hiện đại: zui zẻ, fải, jờ, wá
         L"" // empty string = không có phụ âm đầu
     };
 
@@ -399,6 +401,8 @@ static bool IsCompleteSyllable(const wchar_t* s, int len) {
     for (int i = 0; i < (int)(sizeof(s_initials)/sizeof(s_initials[0])); i++) {
         int ilen = CayStrLen(s_initials[i]);
         if (ilen == 0) { matchedInitial = L""; break; }
+        wchar_t c0 = s_initials[i][0];
+        if (!extraInitials && ilen == 1 && (c0 == L'f' || c0 == L'j' || c0 == L'w' || c0 == L'z')) continue;
         if (matchStr(s_initials[i], ilen)) {
             pos += ilen;
             matchedInitial = s_initials[i];
@@ -530,8 +534,9 @@ bool TelexEngine::ShouldBypassWord() const {
     // Bỏ qua nếu đã có dấu tiếng Việt hợp lệ
     if (CayData::HasVietnameseMark(_text, _textLen)) return false;
 
-    // LEVEL 1: Hard Filter — Cụm phụ âm đầu không hợp lệ
-    if (raw[0] == L'w' || raw[0] == L'f' || raw[0] == L'j' || raw[0] == L'z') return true;
+    // LEVEL 1: Hard Filter — f, j, w, z ở đầu từ là tiếng Anh, trừ khi người dùng bật
+    // kiểu gõ dùng chúng làm phụ âm đầu ("zui zẻ", "fải", "jờ").
+    if (!allowExtraInitials && (raw[0] == L'w' || raw[0] == L'f' || raw[0] == L'j' || raw[0] == L'z')) return true;
 
     if (len >= 2) {
         // Lu?t Q: B?t bu?c di v?i u
@@ -614,7 +619,7 @@ bool TelexEngine::ShouldBypassWord() const {
         }
         textLo[_textLen] = L'\0';
         
-        if (!IsCompleteSyllable(textLo, _textLen)) return true;
+        if (!IsCompleteSyllable(textLo, _textLen, allowExtraInitials)) return true;
     } else {
         if (_textLen >= 5) return true;
     }
@@ -1315,7 +1320,7 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
                     textLo[alphaLen] = L'\0';
                     
                     // Nếu rớt cấu trúc âm tiết tiếng Việt -> check nếu giống tiếng Anh thì khôi phục
-                    if (alphaLen > 0 && !IsCompleteSyllable(textLo, alphaLen)) {
+                    if (alphaLen > 0 && !IsCompleteSyllable(textLo, alphaLen, allowExtraInitials)) {
                         if (IsLikelyEnglishWord(textLo, alphaLen)) {
                             FallbackToRaw(); // Lập tức xóa từ có dấu trên màn hình, nhả lại text thô
                         }

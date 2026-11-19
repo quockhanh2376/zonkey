@@ -251,6 +251,7 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
         SetDlgItemTextW(hDlg, IDC_TXT_HOTKEY, GetHotkeyString().c_str());
         SetDlgItemTextW(hDlg, IDC_LBL_VERSION, L"Phiên bản " _CRT_WIDE(ZONKEY_VERSION_STR));
         SendDlgItemMessageW(hDlg, IDC_CHK_AUTO_RESTORE, BM_SETCHECK, g_config.autoRestore ? BST_CHECKED : BST_UNCHECKED, 0);
+        SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_SETCHECK, g_config.extraInitials ? BST_CHECKED : BST_UNCHECKED, 0);
         return (INT_PTR)TRUE;
 
     case WM_COMMAND:
@@ -264,6 +265,12 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
         }
         else if (LOWORD(wParam) == IDC_BTN_OPEN_EXCLUDE) {
             DialogBoxParamW(g_hInstance, MAKEINTRESOURCEW(IDD_EXCLUDE_DIALOG), hDlg, ExcludeDlgProc, 0);
+        }
+        else if (LOWORD(wParam) == IDC_CHK_EXTRA_INITIALS) {
+            g_config.extraInitials = (SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_GETCHECK, 0, 0) == BST_CHECKED);
+            ConfigManager::SaveConfig(g_config);
+            g_engine.allowExtraInitials = g_config.extraInitials;
+            g_engine.ResetFull();
         }
         else if (LOWORD(wParam) == IDC_CHK_AUTO_RESTORE) {
             g_config.autoRestore = (SendDlgItemMessageW(hDlg, IDC_CHK_AUTO_RESTORE, BM_GETCHECK, 0, 0) == BST_CHECKED);
@@ -778,6 +785,7 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     // Load Config and Macro
     g_config = ConfigManager::LoadConfig();
     g_engine.autoRestoreEnabled = g_config.autoRestore;
+    g_engine.allowExtraInitials = g_config.extraInitials;
 
     // Bắt đầu Hooks
     g_hookManager = new CayIME::InputHookManager();

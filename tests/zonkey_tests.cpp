@@ -237,6 +237,26 @@ static void TestShortcutIsCreated() {
     DeleteFileW(lnk.c_str());
 }
 
+static void TestExtraInitials() {
+    Cay::TelexEngine e;                                      // default: off, English wins
+    CHECK_EQ(e.allowExtraInitials, false);
+    CHECK_EQ(Type(e, "was "), L"was ");
+    CHECK_EQ(Type(e, "fast "), L"fast ");
+    CHECK_EQ(Type(e, "zoo "), L"zoo ");
+
+    e.allowExtraInitials = true;                             // on: f, j, w, z are initials
+    CHECK_EQ(Type(e, "zui zer "), L"zui zẻ ");
+    CHECK_EQ(Type(e, "fair "), L"fải ");
+    CHECK_EQ(Type(e, "jowf "), L"jờ ");
+    CHECK_EQ(Type(e, "was "), L"wá ");
+    CHECK_EQ(Type(e, "ddi zoo "), L"đi zô ");
+    CHECK_EQ(Type(e, "tieesng vieetj "), L"tiếng việt ");   // normal Vietnamese unchanged
+
+    ConfigData cfg = ConfigManager::ParseConfig(L"[General]\r\nExtraInitials=1\r\n");
+    CHECK_EQ(cfg.extraInitials, true);
+    CHECK_EQ(ConfigManager::ParseConfig(L"").extraInitials, false);
+}
+
 static void TestExcludedApps() {
     ConfigData cfg;
     cfg.excludedApps = { L"mRemoteNG.exe" };   // added by hand: every key passes through
@@ -282,6 +302,7 @@ int wmain(int argc, wchar_t** argv) {
     TestPrepareUserFile();
     TestShortcutIsCreated();
     TestExcludedApps();
+    TestExtraInitials();
     if (argc > 1) TestBundledFile(argv[1]);
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

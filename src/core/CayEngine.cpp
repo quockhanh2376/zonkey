@@ -664,6 +664,11 @@ int TelexEngine::FindTonePosition() const {
     if (count == 2) {
         if (hasConsonantFinal) return last; // e.g. "tuấn", "điện"
 
+        // Nguyên âm thứ hai có mũ/móc/trăng (â, ê, ô, ơ, ă) nhận dấu, kể cả khi chưa gõ
+        // phụ âm cuối: gõ dấu trước ("thuaajt", "tuaafn") vẫn ra "thuật", "tuần".
+        wchar_t second = ToLowerViet(CayData::StripTone(_text[last]));
+        if (CayData::StripAccent(second) != second) return last;
+
         wchar_t v1 = baseVowel(_text[first]);
         wchar_t v2 = baseVowel(_text[last]);
 

@@ -26,7 +26,7 @@
 #define IDC_CHK_EXTRA_INITIALS 1017
 
 // Phiên bản Zonkey: sửa ở đây mỗi lần phát hành (dùng cho Properties -> Details và cửa sổ cấu hình).
-#define ZONKEY_VERSION_NUM  1,0,9,0
-#define ZONKEY_VERSION_STR  "1.0.9"
+#define ZONKEY_VERSION_NUM  1,0,10,0
+#define ZONKEY_VERSION_STR  "1.0.10"
 
 #define IDC_STATIC          -1

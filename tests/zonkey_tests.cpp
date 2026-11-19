@@ -238,6 +238,15 @@ static void TestShortcutIsCreated() {
 }
 
 static void TestExcludedTitles() {
+    // Browsers are never remembered; ones remembered by older versions are dropped on load.
+    CHECK_EQ(ConfigManager::IsBrowser(L"Firefox.exe"), true);
+    CHECK_EQ(ConfigManager::IsBrowser(L"chrome.exe"), true);
+    CHECK_EQ(ConfigManager::IsBrowser(L"notepad.exe"), false);
+    ConfigData oldRemembered = ConfigManager::ParseConfig(
+        L"[DisabledApps]\r\nfirefox.exe\r\nnotepad.exe\r\n\r\n[ExcludedApps]\r\nmstsc.exe\r\n");
+    CHECK_EQ(ConfigManager::InList(oldRemembered.disabledApps, L"firefox.exe"), false);
+    CHECK_EQ(ConfigManager::InList(oldRemembered.disabledApps, L"notepad.exe"), true);
+
     ConfigData fresh = ConfigManager::ParseConfig(L"");           // default title rule
     CHECK_EQ(ConfigManager::IsTitleExcluded(fresh, L"Terminal - Console - VMware ESXi \x2014 Mozilla Firefox"), true);
     CHECK_EQ(ConfigManager::IsTitleExcluded(fresh, L"terminal - console - vmware esxi - Google Chrome"), true); // case-insensitive

@@ -45,6 +45,8 @@ public:
     static bool IsAppDisabled(const ConfigData& data, const std::wstring& exeName);
     // Ứng dụng ngoại trừ: để nguyên mọi phím, kể cả phím tắt.
     static bool IsAppExcluded(const ConfigData& data, const std::wstring& exeName);
+    // Trình duyệt: không bao giờ tự nhớ (mỗi tab một nhu cầu; tab đặc biệt dùng excludedTitles).
+    static bool IsBrowser(const std::wstring& exeName);
     // Tiêu đề cửa sổ có chứa một chuỗi trong excludedTitles không.
     static bool IsTitleExcluded(const ConfigData& data, const std::wstring& title);
     

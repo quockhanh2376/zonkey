@@ -415,13 +415,13 @@ void Toggle() {
     g_engine.ResetFull();
     MessageBeep(MB_OK);
 
-    // Không tự nhớ cửa sổ của chính Zonkey (menu khay, cửa sổ cấu hình) hay ứng dụng ngoại trừ.
+    // Không tự nhớ cửa sổ của chính Zonkey (menu khay, cửa sổ cấu hình), ứng dụng ngoại trừ hay trình duyệt.
     HWND fg = GetForegroundWindow();
     DWORD fgPid = 0;
     GetWindowThreadProcessId(fg, &fgPid);
     if (g_config.autoRememberApp && fgPid != GetCurrentProcessId()) {
         std::wstring exeName = GetProcessName(fg);
-        if (!exeName.empty() && !ConfigManager::IsAppExcluded(g_config, exeName)) {
+        if (!exeName.empty() && !ConfigManager::IsAppExcluded(g_config, exeName) && !ConfigManager::IsBrowser(exeName)) {
             bool found = false;
             for (auto it = g_config.disabledApps.begin(); it != g_config.disabledApps.end(); ++it) {
                 if (ConfigManager::InList({ *it }, exeName)) {

@@ -118,6 +118,13 @@ ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
         data.disabledApps = keep;
     }
 
+    // Trình duyệt bản cũ đã lỡ tự nhớ (vd firefox.exe sau khi chuyển E trong console ESXi): bỏ đi.
+    {
+        std::vector<std::wstring> keep;
+        for (const auto& app : data.disabledApps) if (!IsBrowser(app)) keep.push_back(app);
+        data.disabledApps = keep;
+    }
+
     // Chưa có mục [ExcludedTitles] (máy mới hoặc bản <= 1.0.8): dùng tiêu đề mặc định.
     if (!hasTitlesSection) {
         // Tiêu đề ngoại trừ mặc định: thêm chuỗi vào đây khi cần.
@@ -143,6 +150,10 @@ bool ConfigManager::IsAppDisabled(const ConfigData& data, const std::wstring& ex
 
 bool ConfigManager::IsAppExcluded(const ConfigData& data, const std::wstring& exeName) {
     return InList(data.excludedApps, exeName);
+}
+
+bool ConfigManager::IsBrowser(const std::wstring& exeName) {
+    return InList({ L"firefox.exe", L"chrome.exe", L"msedge.exe", L"brave.exe", L"opera.exe", L"vivaldi.exe" }, exeName);
 }
 
 bool ConfigManager::IsTitleExcluded(const ConfigData& data, const std::wstring& title) {

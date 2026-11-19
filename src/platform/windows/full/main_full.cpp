@@ -74,6 +74,8 @@ void RefreshMacroList(HWND hDlg) {
 
 // Ứng dụng tự nhớ (tắt bằng phím tắt) được hiện kèm hậu tố này để phân biệt với ứng dụng ngoại trừ.
 static const wchar_t kRememberedSuffix[] = L"  (tự nhớ)";
+// Tiêu đề cửa sổ ngoại trừ được hiện với tiền tố này.
+static const wchar_t kTitlePrefix[] = L"Tiêu đề chứa: ";
 
 // Refresh Disabled Apps ListBox
 void RefreshDisabledAppList(HWND hDlg) {
@@ -81,6 +83,9 @@ void RefreshDisabledAppList(HWND hDlg) {
     SendMessage(hList, LB_RESETCONTENT, 0, 0);
     for (const auto& app : g_config.excludedApps) {
         SendMessageW(hList, LB_ADDSTRING, 0, (LPARAM)app.c_str());
+    }
+    for (const auto& t : g_config.excludedTitles) {
+        SendMessageW(hList, LB_ADDSTRING, 0, (LPARAM)(kTitlePrefix + t).c_str());
     }
     for (const auto& app : g_config.disabledApps) {
         SendMessageW(hList, LB_ADDSTRING, 0, (LPARAM)(app + kRememberedSuffix).c_str());
@@ -198,7 +203,12 @@ INT_PTR CALLBACK ExcludeDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM l
                 bool remembered = item.size() > suffix.size() &&
                                   item.compare(item.size() - suffix.size(), suffix.size(), suffix) == 0;
                 if (remembered) item.resize(item.size() - suffix.size());
-                auto& list = remembered ? g_config.disabledApps : g_config.excludedApps;
+                std::wstring prefix(kTitlePrefix);
+                bool isTitle = !remembered && item.compare(0, prefix.size(), prefix) == 0;
+                if (isTitle) item.erase(0, prefix.size());
+                auto& list = remembered ? g_config.disabledApps
+                           : isTitle    ? g_config.excludedTitles
+                                        : g_config.excludedApps;
 
                 auto it = std::find(list.begin(), list.end(), item);
                 if (it != list.end()) {
@@ -458,27 +468,62 @@ void ShowContextMenu(POINT pt) {
 
 // Cửa sổ đang được chọn có thuộc ứng dụng ngoại trừ không. Kiểm tra ở mỗi phím, nhớ
 // kết quả theo cửa sổ để không phải tra tên tiến trình mỗi lần.
+// Tiêu đề cửa sổ; InternalGetWindowText không gửi message sang tiến trình khác nên không bị treo.
+std::wstring GetWindowTitle(HWND hwnd) {
+    wchar_t title[512];
+    int n = InternalGetWindowText(hwnd, title, 512);
+    return std::wstring(title, n > 0 ? n : 0);
+}
+
+// Tiêu đề cửa sổ có thuộc diện ngoại trừ không (vd tab console máy ảo ESXi trong trình duyệt).
+bool IsTitleExcluded(HWND hwnd) {
+    return !g_config.excludedTitles.empty() && ConfigManager::IsTitleExcluded(g_config, GetWindowTitle(hwnd));
+}
+
 bool IsForegroundExcluded() {
     static HWND s_hwnd = nullptr;
     static size_t s_count = (size_t)-1;
     static bool s_excluded = false;
+    static bool s_own = false;
     HWND hwnd = GetForegroundWindow();
     if (hwnd != s_hwnd || g_config.excludedApps.size() != s_count) {
         s_hwnd = hwnd;
         s_count = g_config.excludedApps.size();
         DWORD pid = 0;
         GetWindowThreadProcessId(hwnd, &pid);
-        s_excluded = (pid != GetCurrentProcessId()) &&
-                     ConfigManager::IsAppExcluded(g_config, GetProcessName(hwnd));
+        s_own = (pid == GetCurrentProcessId());
+        s_excluded = !s_own && ConfigManager::IsAppExcluded(g_config, GetProcessName(hwnd));
     }
-    return s_excluded;
+    // Tiêu đề đổi khi chuyển tab mà không đổi cửa sổ, nên kiểm tra ở mỗi phím.
+    return s_excluded || (!s_own && IsTitleExcluded(hwnd));
+}
+
+// Theo dõi đổi tiêu đề của cửa sổ đang chọn (chuyển tab trình duyệt) để tự chuyển E/V.
+HWINEVENTHOOK g_titleHook = nullptr;
+void CALLBACK OnForegroundChanged(HWINEVENTHOOK hWinEventHook, DWORD event, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);
+
+void CALLBACK OnTitleChanged(HWINEVENTHOOK hWinEventHook, DWORD event, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
+    if (idObject == OBJID_WINDOW && idChild == CHILDID_SELF && hwnd && hwnd == GetForegroundWindow()) {
+        OnForegroundChanged(hWinEventHook, EVENT_SYSTEM_FOREGROUND, hwnd, idObject, idChild, dwEventThread, dwmsEventTime);
+    }
+}
+
+void WatchTitleOf(HWND hwnd) {
+    if (g_titleHook) { UnhookWinEvent(g_titleHook); g_titleHook = nullptr; }
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    // Chỉ nghe tiến trình đang được chọn, để không nhận sự kiện của cả hệ thống.
+    if (pid && pid != GetCurrentProcessId()) {
+        g_titleHook = SetWinEventHook(EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE, nullptr, OnTitleChanged, pid, 0, WINEVENT_OUTOFCONTEXT);
+    }
 }
 
 void CALLBACK OnForegroundChanged(HWINEVENTHOOK hWinEventHook, DWORD event, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
     if (hwnd && event == EVENT_SYSTEM_FOREGROUND) {
+        if (hWinEventHook != g_titleHook) WatchTitleOf(hwnd);
         std::wstring exeName = GetProcessName(hwnd);
         if (!exeName.empty()) {
-            bool shouldBeDisabled = ConfigManager::IsAppDisabled(g_config, exeName);
+            bool shouldBeDisabled = ConfigManager::IsAppDisabled(g_config, exeName) || IsTitleExcluded(hwnd);
             if (shouldBeDisabled && g_enabled) {
                 g_enabled = false;
                 UpdateTrayIcon();
@@ -801,6 +846,10 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
 
     // Theo dõi cửa sổ Foreground
     g_winEventHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, OnForegroundChanged, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+    // Áp dụng ngay cho cửa sổ đang mở lúc Zonkey khởi động (và bắt đầu theo dõi tiêu đề của nó).
+    if (HWND fg = GetForegroundWindow()) {
+        OnForegroundChanged(g_winEventHook, EVENT_SYSTEM_FOREGROUND, fg, OBJID_WINDOW, CHILDID_SELF, 0, 0);
+    }
 
     // Message Loop
     MSG msg;
@@ -814,6 +863,9 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     // Cleanup
     if (g_winEventHook) {
         UnhookWinEvent(g_winEventHook);
+    }
+    if (g_titleHook) {
+        UnhookWinEvent(g_titleHook);
     }
     delete g_hookManager;
     Shell_NotifyIconW(NIM_DELETE, &g_nid);

@@ -13,6 +13,8 @@ Từ điển luôn thắng: nếu một từ trong từ điển trùng phím v�
 
 Ứng dụng ngoại trừ: Zonkey để nguyên mọi phím (kể cả phím tắt bật/tắt) trong các ứng dụng này, để bộ gõ ở máy từ xa tự xử lý. Mặc định có sẵn mstsc.exe (Remote Desktop) và mRemoteNG.exe; thêm/xoá trong Cấu hình > Ứng dụng ngoại trừ.
 
+Tab trình duyệt cần phím thật (console máy ảo): Zonkey cũng để nguyên phím khi tiêu đề cửa sổ có chứa một chuỗi trong mục [ExcludedTitles] của zonkey.dat; mặc định là "Console - VMware ESXi". Chuyển sang tab đó Zonkey tự về E, rời tab tự về V. Thêm chuỗi mới bằng cách ghi thêm dòng dưới [ExcludedTitles] rồi khởi động lại Zonkey.
+
 Chuyển sang máy mới: chép zonkey.dat (phím tắt, gõ tắt, ứng dụng ngoại trừ) và zonkey-dict.txt (từ điển của bạn) cạnh zonkey.exe sang máy mới trước khi chạy lần đầu.
 
 Build: cmake -S . -B build -G "Visual Studio 17 2022" -A x64, rồi cmake --build build --config Release --target zonkey. Chạy test: ctest --test-dir build -C Release.

@@ -54,6 +54,7 @@ ConfigData ConfigManager::LoadConfig() {
 ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
     ConfigData data;
     bool hasExcludedSection = false;
+    bool hasTitlesSection = false;
 
     // Parse đơn giản
     size_t pos = 0;
@@ -70,6 +71,7 @@ ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
         else if (line == L"[General]") section = 3;
         else if (line == L"[DisabledApps]") section = 4;
         else if (line == L"[ExcludedApps]") { section = 5; hasExcludedSection = true; }
+        else if (line == L"[ExcludedTitles]") { section = 6; hasTitlesSection = true; }
         else if (!line.empty()) {
             size_t eq = line.find(L'=');
             if (eq != std::wstring::npos) {
@@ -93,6 +95,8 @@ ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
                 data.disabledApps.push_back(line);
             } else if (section == 5) {
                 data.excludedApps.push_back(line);
+            } else if (section == 6) {
+                data.excludedTitles.push_back(line);
             }
         }
 
@@ -115,6 +119,13 @@ ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
         data.disabledApps = keep;
     }
 
+    // Chưa có mục [ExcludedTitles] (máy mới hoặc bản <= 1.0.8): dùng tiêu đề mặc định.
+    if (!hasTitlesSection) {
+        // Tiêu đề ngoại trừ mặc định: thêm chuỗi vào đây khi cần.
+        static const wchar_t* kDefaultExcludedTitles[] = { L"Console - VMware ESXi" };
+        for (const wchar_t* t : kDefaultExcludedTitles) data.excludedTitles.push_back(t);
+    }
+
     return data;
 }
 
@@ -133,6 +144,18 @@ bool ConfigManager::IsAppDisabled(const ConfigData& data, const std::wstring& ex
 
 bool ConfigManager::IsAppExcluded(const ConfigData& data, const std::wstring& exeName) {
     return InList(data.excludedApps, exeName);
+}
+
+bool ConfigManager::IsTitleExcluded(const ConfigData& data, const std::wstring& title) {
+    if (title.empty()) return false;
+    for (const auto& part : data.excludedTitles) {
+        if (part.empty() || part.size() > title.size()) continue;
+        for (size_t i = 0; i + part.size() <= title.size(); i++) {
+            if (CompareStringOrdinal(title.c_str() + i, (int)part.size(), part.c_str(), (int)part.size(), TRUE) == CSTR_EQUAL)
+                return true;
+        }
+    }
+    return false;
 }
 
 void ConfigManager::SaveConfig(const ConfigData& data) {
@@ -163,6 +186,11 @@ void ConfigManager::SaveConfig(const ConfigData& data) {
     text += L"\r\n[ExcludedApps]\r\n";
     for (const auto& app : data.excludedApps) {
         text += app + L"\r\n";
+    }
+
+    text += L"\r\n[ExcludedTitles]\r\n";
+    for (const auto& t : data.excludedTitles) {
+        text += t + L"\r\n";
     }
     
     std::string utf8 = Utf16ToUtf8(text);

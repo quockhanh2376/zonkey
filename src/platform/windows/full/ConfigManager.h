@@ -22,6 +22,9 @@ struct ConfigData {
     // Ngoại trừ: ứng dụng người dùng tự thêm (vd mRemoteNG, Remote Desktop). Zonkey để nguyên
     // mọi phím, kể cả phím tắt bật/tắt, để bộ gõ ở máy từ xa nhận được.
     std::vector<std::wstring> excludedApps;
+    // Ngoại trừ theo tiêu đề cửa sổ (chứa chuỗi này, không phân biệt hoa thường): cho các tab
+    // trình duyệt cần phím vật lý, vd console máy ảo ESXi. Hành xử như ứng dụng ngoại trừ.
+    std::vector<std::wstring> excludedTitles;
     
     // Engine options
     bool autoRestore = true;
@@ -43,6 +46,8 @@ public:
     static bool IsAppDisabled(const ConfigData& data, const std::wstring& exeName);
     // Ứng dụng ngoại trừ: để nguyên mọi phím, kể cả phím tắt.
     static bool IsAppExcluded(const ConfigData& data, const std::wstring& exeName);
+    // Tiêu đề cửa sổ có chứa một chuỗi trong excludedTitles không.
+    static bool IsTitleExcluded(const ConfigData& data, const std::wstring& title);
     
 private:
     static std::wstring GetConfigPath();

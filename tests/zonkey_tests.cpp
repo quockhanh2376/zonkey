@@ -237,6 +237,23 @@ static void TestShortcutIsCreated() {
     DeleteFileW(lnk.c_str());
 }
 
+static void TestExcludedTitles() {
+    ConfigData fresh = ConfigManager::ParseConfig(L"");           // default title rule
+    CHECK_EQ(ConfigManager::IsTitleExcluded(fresh, L"Terminal - Console - VMware ESXi \x2014 Mozilla Firefox"), true);
+    CHECK_EQ(ConfigManager::IsTitleExcluded(fresh, L"terminal - console - vmware esxi - Google Chrome"), true); // case-insensitive
+    CHECK_EQ(ConfigManager::IsTitleExcluded(fresh, L"localhost.localdomain - VMware ESXi"), false);           // host client UI still types Vietnamese
+    CHECK_EQ(ConfigManager::IsTitleExcluded(fresh, L""), false);
+
+    // Config from 1.0.8 (has [ExcludedApps] but no titles section): default title added.
+    ConfigData v108 = ConfigManager::ParseConfig(L"[ExcludedApps]\r\nmstsc.exe\r\n");
+    CHECK_EQ((int)v108.excludedTitles.size(), 1);
+
+    // User removed the default and added their own: kept as written.
+    ConfigData mine = ConfigManager::ParseConfig(L"[ExcludedApps]\r\n\r\n[ExcludedTitles]\r\nnoVNC\r\n");
+    CHECK_EQ(ConfigManager::IsTitleExcluded(mine, L"vm01 - noVNC"), true);
+    CHECK_EQ(ConfigManager::IsTitleExcluded(mine, L"Terminal - Console - VMware ESXi"), false);
+}
+
 static void TestExtraInitials() {
     Cay::TelexEngine e;                                      // default: off, English wins
     CHECK_EQ(e.allowExtraInitials, false);
@@ -303,6 +320,7 @@ int wmain(int argc, wchar_t** argv) {
     TestShortcutIsCreated();
     TestExcludedApps();
     TestExtraInitials();
+    TestExcludedTitles();
     if (argc > 1) TestBundledFile(argv[1]);
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

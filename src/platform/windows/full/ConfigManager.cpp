@@ -88,7 +88,6 @@ ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
                     data.macros[key] = val;
                 } else if (section == 3) {
                     if (key == L"AutoRememberApp") data.autoRememberApp = (val == L"1");
-                    else if (key == L"AutoRestore") data.autoRestore = (val == L"1");
                     else if (key == L"ExtraInitials") data.extraInitials = (val == L"1");
                 }
             } else if (section == 4) {
@@ -175,7 +174,6 @@ void ConfigManager::SaveConfig(const ConfigData& data) {
     
     text += L"\r\n[General]\r\n";
     text += L"AutoRememberApp=" + std::wstring(data.autoRememberApp ? L"1" : L"0") + L"\r\n";
-    text += L"AutoRestore=" + std::wstring(data.autoRestore ? L"1" : L"0") + L"\r\n";
     text += L"ExtraInitials=" + std::wstring(data.extraInitials ? L"1" : L"0") + L"\r\n";
     
     text += L"\r\n[DisabledApps]\r\n";

@@ -260,7 +260,6 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
     case WM_INITDIALOG:
         SetDlgItemTextW(hDlg, IDC_TXT_HOTKEY, GetHotkeyString().c_str());
         SetDlgItemTextW(hDlg, IDC_LBL_VERSION, L"Phiên bản " _CRT_WIDE(ZONKEY_VERSION_STR));
-        SendDlgItemMessageW(hDlg, IDC_CHK_AUTO_RESTORE, BM_SETCHECK, g_config.autoRestore ? BST_CHECKED : BST_UNCHECKED, 0);
         SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_SETCHECK, g_config.extraInitials ? BST_CHECKED : BST_UNCHECKED, 0);
         return (INT_PTR)TRUE;
 
@@ -281,11 +280,6 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
             ConfigManager::SaveConfig(g_config);
             g_engine.allowExtraInitials = g_config.extraInitials;
             g_engine.ResetFull();
-        }
-        else if (LOWORD(wParam) == IDC_CHK_AUTO_RESTORE) {
-            g_config.autoRestore = (SendDlgItemMessageW(hDlg, IDC_CHK_AUTO_RESTORE, BM_GETCHECK, 0, 0) == BST_CHECKED);
-            ConfigManager::SaveConfig(g_config);
-            g_engine.autoRestoreEnabled = g_config.autoRestore;
         }
         else if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL) {
             DestroyWindow(hDlg);
@@ -829,7 +823,6 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
 
     // Load Config and Macro
     g_config = ConfigManager::LoadConfig();
-    g_engine.autoRestoreEnabled = g_config.autoRestore;
     g_engine.allowExtraInitials = g_config.extraInitials;
 
     // Bắt đầu Hooks

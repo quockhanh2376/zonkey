@@ -26,8 +26,7 @@ struct ConfigData {
     // trình duyệt cần phím vật lý, vd console máy ảo ESXi. Hành xử như ứng dụng ngoại trừ.
     std::vector<std::wstring> excludedTitles;
     
-    // Engine options
-    bool autoRestore = true;
+    // Engine options (tự khôi phục từ tiếng Anh luôn bật, không còn tuỳ chọn)
     // f, j, w, z làm phụ âm đầu (zui zẻ, fải, jờ). Mặc định tắt để không ảnh hưởng gõ tiếng Anh.
     bool extraInitials = false;
 };

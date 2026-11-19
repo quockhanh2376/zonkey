@@ -20,7 +20,6 @@
 
 #define IDC_BTN_OPEN_MACRO    1013
 #define IDC_BTN_OPEN_EXCLUDE  1014
-#define IDC_CHK_AUTO_RESTORE  1015
 
 #define IDR_TECH_DICT       201
 #define IDC_LBL_VERSION     1016

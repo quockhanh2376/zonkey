@@ -100,6 +100,7 @@ bash
 bastion
 bat
 battery
+before
 benchmark
 bgp
 bigdata
@@ -204,6 +205,7 @@ codebase
 codec
 codeigniter
 codex
+coffee
 cohere
 coinbase
 collection
@@ -283,6 +285,7 @@ deploy
 deployment
 deprecated
 deserialize
+designer
 desktop
 destructor
 dev
@@ -331,6 +334,7 @@ ebay
 edge
 editor
 edr
+effort
 elastic
 elasticsearch
 electron
@@ -352,6 +356,7 @@ erp
 error
 esbuild
 eslint
+estimate
 esxi
 ethereum
 ethernet
@@ -650,6 +655,7 @@ meeting
 memory
 merge
 mesh
+message
 messenger
 meta
 metadata
@@ -1043,6 +1049,7 @@ software
 sonarqube
 sony
 sophos
+sorry
 sort
 source
 spam
@@ -1128,6 +1135,7 @@ ternary
 terraform
 tesla
 test
+tester
 text
 theme
 thinkpad

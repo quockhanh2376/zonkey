@@ -11,10 +11,10 @@
 // Danh sách từ IT có sẵn, nhúng vào file chạy (người dùng chỉ sửa zonkey-dict.txt của mình)
 IDR_TECH_DICT RCDATA "zonkey-dict.txt"
 
-// Thông tin phiên bản (Properties -> Details). Cập nhật số phiên bản mỗi lần phát hành.
+// Thông tin phiên bản (Properties -> Details). Số phiên bản đặt ở resource.h.
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     1,0,7,0
-PRODUCTVERSION  1,0,7,0
+FILEVERSION     ZONKEY_VERSION_NUM
+PRODUCTVERSION  ZONKEY_VERSION_NUM
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          VOS_NT_WINDOWS32
@@ -27,12 +27,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Zonkey"
             VALUE "FileDescription",  "Zonkey - Vietnamese input method for developers"
-            VALUE "FileVersion",      "1.0.7"
+            VALUE "FileVersion",      ZONKEY_VERSION_STR
             VALUE "InternalName",     "zonkey"
             VALUE "LegalCopyright",   "GPL-3.0. Based on Cay (github.com/tctvn/cay)"
             VALUE "OriginalFilename", "zonkey.exe"
             VALUE "ProductName",      "Zonkey"
-            VALUE "ProductVersion",   "1.0.7"
+            VALUE "ProductVersion",   ZONKEY_VERSION_STR
         END
     END
     BLOCK "VarFileInfo"
@@ -48,6 +48,7 @@ CAPTION "Zonkey - Cấu hình"
 FONT 10, "Segoe UI", 400, 0, 0x1
 BEGIN
     LTEXT           "Zonkey - Bộ gõ tiếng Việt cho dân kỹ thuật",IDC_STATIC,10,10,200,10
+    RTEXT           "",IDC_LBL_VERSION,220,10,70,10
     
     GROUPBOX        "Phím tắt bật/tắt",IDC_STATIC,10,25,280,35
     EDITTEXT        IDC_TXT_HOTKEY,20,38,180,14,ES_AUTOHSCROLL | ES_READONLY

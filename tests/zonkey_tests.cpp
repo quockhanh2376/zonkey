@@ -248,7 +248,14 @@ static void TestExcludedApps() {
     CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L"code.exe"), false);
     CHECK_EQ(ConfigManager::IsAppDisabled(cfg, L""), false);
 
-    // Config from <= 1.0.6 (one list): remote clients become excluded, Zonkey itself is dropped.
+    // New machine (no zonkey.dat): default excluded apps.
+    ConfigData fresh = ConfigManager::ParseConfig(L"");
+    CHECK_EQ((int)fresh.excludedApps.size(), 2);
+    CHECK_EQ(ConfigManager::IsAppExcluded(fresh, L"mstsc.exe"), true);
+    CHECK_EQ(ConfigManager::IsAppExcluded(fresh, L"mremoteng.exe"), true);
+    CHECK_EQ((int)fresh.disabledApps.size(), 0);
+
+    // Config from <= 1.0.6 (one list): defaults added once, no duplicates, Zonkey itself is dropped.
     ConfigData old = ConfigManager::ParseConfig(
         L"[General]\r\nAutoRememberApp=1\r\n\r\n[DisabledApps]\r\nmstsc.exe\r\nmRemoteNG.exe\r\nzonkey.exe\r\nnotepad.exe\r\n");
     CHECK_EQ((int)old.excludedApps.size(), 2);
@@ -258,7 +265,7 @@ static void TestExcludedApps() {
     CHECK_EQ(ConfigManager::InList(old.disabledApps, L"notepad.exe"), true);
     CHECK_EQ((int)old.disabledApps.size(), 1);
 
-    // Config from 1.0.7+: lists are kept as written.
+    // Config from 1.0.7+: lists are kept as written, even if the user removed a default app.
     ConfigData now = ConfigManager::ParseConfig(
         L"[DisabledApps]\r\nmstsc.exe\r\n\r\n[ExcludedApps]\r\nfoo.exe\r\n");
     CHECK_EQ(ConfigManager::InList(now.disabledApps, L"mstsc.exe"), true);

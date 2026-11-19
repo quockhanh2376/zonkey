@@ -11,6 +11,10 @@ Từ điển của bạn: chỉ có một file, zonkey-dict.txt cạnh zonkey.ex
 
 Từ điển luôn thắng: nếu một từ trong từ điển trùng phím với từ tiếng Việt (ví dụ max và mã, host và hót), Zonkey chọn từ trong từ điển. Muốn gõ lại từ tiếng Việt đó thì thêm dòng -max (hoặc -host...) vào zonkey-dict.txt.
 
+Ứng dụng ngoại trừ: Zonkey để nguyên mọi phím (kể cả phím tắt bật/tắt) trong các ứng dụng này, để bộ gõ ở máy từ xa tự xử lý. Mặc định có sẵn mstsc.exe (Remote Desktop) và mRemoteNG.exe; thêm/xoá trong Cấu hình > Ứng dụng ngoại trừ.
+
+Chuyển sang máy mới: chép zonkey.dat (phím tắt, gõ tắt, ứng dụng ngoại trừ) và zonkey-dict.txt (từ điển của bạn) cạnh zonkey.exe sang máy mới trước khi chạy lần đầu.
+
 Build: cmake -S . -B build -G "Visual Studio 17 2022" -A x64, rồi cmake --build build --config Release --target zonkey. Chạy test: ctest --test-dir build -C Release.
 
 Phạm vi

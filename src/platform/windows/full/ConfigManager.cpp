@@ -32,12 +32,14 @@ std::string Utf16ToUtf8(const std::wstring& utf16) {
 }
 
 ConfigData ConfigManager::LoadConfig() {
-    ConfigData data;
     std::wstring path = GetConfigPath();
-    
+
     HANDLE hFile = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hFile == INVALID_HANDLE_VALUE) {
-        return data; // Mặc định
+        // Máy mới: ghi luôn zonkey.dat mặc định để người dùng thấy và chép sang máy khác được.
+        ConfigData data = ParseConfig(L"");
+        SaveConfig(data);
+        return data;
     }
     
     DWORD fileSize = GetFileSize(hFile, nullptr);
@@ -96,18 +98,18 @@ ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
         pos = end + 1;
     }
 
-    // Cấu hình của bản <= 1.0.6 chỉ có một danh sách. Chuyển các trình điều khiển máy từ xa
-    // sang danh sách ngoại trừ, và bỏ chính Zonkey (do bản cũ tự nhớ nhầm).
+    // Chưa có mục [ExcludedApps]: máy mới (chưa có zonkey.dat) hoặc cấu hình của bản <= 1.0.6.
+    // Dùng danh sách ngoại trừ mặc định; ứng dụng mặc định nằm nhầm ở danh sách tự nhớ được
+    // chuyển sang, và bỏ chính Zonkey (do bản cũ tự nhớ nhầm). Đã có mục này thì tôn trọng
+    // đúng như người dùng để lại (kể cả khi họ đã xoá ứng dụng mặc định).
     if (!hasExcludedSection) {
-        static const wchar_t* kRemoteClients[] = { L"mstsc.exe", L"msrdc.exe", L"mRemoteNG.exe", L"RDCMan.exe" };
+        // Ứng dụng ngoại trừ mặc định: thêm tên file .exe vào đây khi cần.
+        static const wchar_t* kDefaultExcludedApps[] = { L"mstsc.exe", L"mRemoteNG.exe" };
+        for (const wchar_t* app : kDefaultExcludedApps) data.excludedApps.push_back(app);
+
         std::vector<std::wstring> keep;
         for (const auto& app : data.disabledApps) {
-            bool remote = false;
-            for (const wchar_t* r : kRemoteClients) {
-                if (InList({ r }, app)) { remote = true; break; }
-            }
-            if (remote) data.excludedApps.push_back(app);
-            else if (!InList({ L"zonkey.exe" }, app)) keep.push_back(app);
+            if (!InList(data.excludedApps, app) && !InList({ L"zonkey.exe" }, app)) keep.push_back(app);
         }
         data.disabledApps = keep;
     }

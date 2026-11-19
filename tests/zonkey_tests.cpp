@@ -88,6 +88,10 @@ static void TestCoreHook() {
     CHECK_EQ(Type(e, "google.com "), L"google.com ");
     CHECK_EQ(Type(e, "test \b"), L"test");
     CHECK_EQ(Type(e, "hots "), L"hót ");   // different keys from "host": not a hit
+    // Tone typed before the final consonant lands on the marked vowel (was "thụât", "tùân").
+    CHECK_EQ(Type(e, "kyx thuaajt "), L"kỹ thuật ");
+    CHECK_EQ(Type(e, "tuaafn luaajt muoosn "), L"tuần luật muốn ");
+    CHECK_EQ(Type(e, "muaf cuar quas cuwar huwux "), L"mùa của quá cửa hữu ");
     CHECK_EQ(Type(e, "maxi "), L"mãi ");   // longer word: not a hit
     CHECK_EQ(Type(e, "tieesng vieetj "), L"tiếng việt ");
 

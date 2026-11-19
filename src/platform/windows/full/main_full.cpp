@@ -326,8 +326,8 @@ HICON CreateTrayIcon(const wchar_t* letter, COLORREF textColor) {
 
     SetTextColor(hMemDC, textColor);
     SetBkMode(hMemDC, TRANSPARENT);
-    // Chữ cao hơn ô 27% (phần thừa là khoảng trống trên/dưới của font, chữ vẫn nằm gọn trong ô)
-    HFONT hFont = CreateFontW(MulDiv(height, 127, 100), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, L"Arial");
+    // Chữ cao hơn ô 52% (phần thừa là khoảng trống trên/dưới của font; ở icon 16 px chữ chạm sát mép trên)
+    HFONT hFont = CreateFontW(MulDiv(height, 152, 100), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_OUTLINE_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, L"Arial");
     HFONT hOldFont = (HFONT)SelectObject(hMemDC, hFont);
     DrawTextW(hMemDC, letter, -1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     

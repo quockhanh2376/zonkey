@@ -68,6 +68,7 @@ argument
 arp
 array
 artifact
+artifactory
 asana
 assert
 assign
@@ -142,6 +143,7 @@ bug
 build
 bun
 bundle
+burp
 button
 byte
 bytecode
@@ -171,6 +173,7 @@ checkout
 checksum
 chipset
 chmod
+choco
 chocolatey
 chown
 chrome
@@ -236,6 +239,7 @@ cookie
 copilot
 copy
 cordova
+corosync
 coroutine
 cors
 couchdb
@@ -523,6 +527,7 @@ index
 inference
 influxdb
 info
+infra
 infrastructure
 ingress
 inherit
@@ -547,6 +552,7 @@ ipconfig
 iphone
 ipsec
 iptables
+iscsi
 iso
 issue
 iterate
@@ -573,6 +579,7 @@ kali
 kanban
 kaspersky
 keep
+keepalived
 keras
 kerberos
 kernel
@@ -642,6 +649,7 @@ mainboard
 mainframe
 makefile
 malware
+manjaro
 mapping
 margin
 mariadb
@@ -683,6 +691,7 @@ model
 modem
 module
 momo
+mongo
 mongodb
 mongoose
 monitor
@@ -726,6 +735,7 @@ news
 next
 nextcloud
 nextjs
+nexus
 nfs
 nft
 nginx
@@ -812,6 +822,7 @@ parquet
 parse
 parser
 partition
+passwd
 password
 paste
 patch
@@ -946,6 +957,7 @@ replica
 replit
 repo
 report
+repos
 repository
 request
 requirements
@@ -959,6 +971,7 @@ responsive
 restart
 restore
 resume
+retro
 retry
 review
 roaming

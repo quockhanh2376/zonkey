@@ -50,6 +50,11 @@ public:
     typedef bool (*DictLookupFunc)(const wchar_t* word, int len);
     DictLookupFunc OnDictLookup = nullptr;
 
+    // Tự sửa lỗi gõ tiếng Anh: nhận từ chữ thường a-z, trả về từ sửa (chữ thường) hoặc nullptr.
+    // nullptr = tắt tính năng.
+    typedef const wchar_t* (*SpellFixFunc)(const wchar_t* lowerWord, int len);
+    SpellFixFunc OnSpellFix = nullptr;
+
     InjectTextFunc OnInjectText = nullptr;
 
     bool autoRestoreEnabled = true;
@@ -76,6 +81,12 @@ private:
     int     _savedBufferCount;
     wchar_t _savedText[MAX_BUFFER];
     int     _savedTextLen;
+
+    // Hoàn tác tự sửa: chữ gốc người dùng gõ, và số ký tự cần xoá (từ đã sửa + dấu cách).
+    // _undoEraseLen = 0 nghĩa là không có gì để hoàn tác.
+    wchar_t _undoText[MAX_BUFFER];
+    int     _undoTextLen;
+    int     _undoEraseLen;
     int     _savedToneIndex;
     bool    _canRestore;
 
@@ -116,6 +127,10 @@ private:
     // Nếu cụm chữ cái cuối của từ đang gõ có trong từ điển (OnDictLookup),
     // hiển thị lại đúng các phím đã gõ cho cụm đó. Trả về true nếu đã áp dụng.
     bool ApplyDictionary();
+
+    // Sửa lỗi gõ tiếng Anh cho cụm chữ cái cuối (qua OnSpellFix). `undoable`: cho phép
+    // Backspace ngay sau dấu cách trả lại chữ gốc. Trả về true nếu đã sửa.
+    bool ApplySpellFix(bool undoable);
 
     // Kiểm tra xem buffer hiện tại có trông giống từ tiếng Anh không
     // và nên bypass xử lý tiếng Việt.

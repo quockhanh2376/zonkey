@@ -10,6 +10,7 @@
 #include "ConfigManager.h"
 #include "TechDictionary.h"
 #include "Shortcut.h"
+#include "SpellFix.h"
 #include <algorithm>
 #include <commdlg.h>
 
@@ -261,6 +262,7 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
         SetDlgItemTextW(hDlg, IDC_TXT_HOTKEY, GetHotkeyString().c_str());
         SetDlgItemTextW(hDlg, IDC_LBL_VERSION, L"Phiên bản " _CRT_WIDE(ZONKEY_VERSION_STR));
         SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_SETCHECK, g_config.extraInitials ? BST_CHECKED : BST_UNCHECKED, 0);
+        SendDlgItemMessageW(hDlg, IDC_CHK_SPELL_FIX, BM_SETCHECK, g_config.spellFix ? BST_CHECKED : BST_UNCHECKED, 0);
         return (INT_PTR)TRUE;
 
     case WM_COMMAND:
@@ -274,6 +276,11 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
         }
         else if (LOWORD(wParam) == IDC_BTN_OPEN_EXCLUDE) {
             DialogBoxParamW(g_hInstance, MAKEINTRESOURCEW(IDD_EXCLUDE_DIALOG), hDlg, ExcludeDlgProc, 0);
+        }
+        else if (LOWORD(wParam) == IDC_CHK_SPELL_FIX) {
+            g_config.spellFix = (SendDlgItemMessageW(hDlg, IDC_CHK_SPELL_FIX, BM_GETCHECK, 0, 0) == BST_CHECKED);
+            ConfigManager::SaveConfig(g_config);
+            g_engine.OnSpellFix = g_config.spellFix ? SpellFix::Lookup : nullptr;
         }
         else if (LOWORD(wParam) == IDC_CHK_EXTRA_INITIALS) {
             g_config.extraInitials = (SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_GETCHECK, 0, 0) == BST_CHECKED);
@@ -832,6 +839,8 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     g_engine.OnInjectText = CayIME::InputInjector::ReplaceText;
     g_engine.OnMacroLookup = MacroLookupCallback;
     TechDictionary::LoadBundled();
+    SpellFix::LoadBundled();
+    g_engine.OnSpellFix = g_config.spellFix ? SpellFix::Lookup : nullptr;
     TechDictionary::PrepareUserFile(TechDictionary::AppDir());
     TechDictionary::ApplyUserFile(TechDictionary::UserPath());
     g_engine.OnDictLookup = TechDictionary::Contains;

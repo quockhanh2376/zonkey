@@ -29,6 +29,8 @@ struct ConfigData {
     // Engine options (tự khôi phục từ tiếng Anh luôn bật, không còn tuỳ chọn)
     // f, j, w, z làm phụ âm đầu (zui zẻ, fải, jờ). Mặc định tắt để không ảnh hưởng gõ tiếng Anh.
     bool extraInitials = false;
+    // Tự sửa lỗi gõ tiếng Anh (conect -> connect). Mặc định bật.
+    bool spellFix = true;
 };
 
 class ConfigManager {

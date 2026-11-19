@@ -51,6 +51,8 @@ wchar_t TelexEngine::ToUpperViet(wchar_t c) {
 // ---------------------------------------------------------------------------
 TelexEngine::TelexEngine() {
     _canRestore = false;
+    _undoTextLen = 0;
+    _undoEraseLen = 0;
     ResetState();
 }
 
@@ -76,6 +78,7 @@ void TelexEngine::ResetState() {
 void TelexEngine::ResetFull() {
     ResetState();
     _canRestore = false;
+    _undoEraseLen = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -1138,7 +1141,61 @@ bool TelexEngine::ApplyToneMarks(int toneIndex) {
 // ---------------------------------------------------------------------------
 // OnKeyDown – main entry point
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// ApplySpellFix – sửa lỗi gõ tiếng Anh cho cụm chữ cái ASCII cuối của từ.
+// Bỏ qua: dưới 5 chữ, chữ hoa ngoài chữ đầu, từ trong từ điển gõ kỹ thuật,
+// âm tiết tiếng Việt hợp lệ, hoặc cụm dính liền chữ tiếng Việt phía trước.
+// ---------------------------------------------------------------------------
+bool TelexEngine::ApplySpellFix(bool undoable) {
+    if (!OnSpellFix || inputMethod != InputMethod::Telex) return false;
+
+    int start = _textLen;
+    while (start > 0 && IsAlpha(_text[start - 1])) start--;
+    int len = _textLen - start;
+    if (len < 5 || len > MAX_BUFFER / 2) return false; // từ 4 chữ trở xuống hay là viết tắt (util, devs, ceph)
+    if (start > 0) {
+        wchar_t prev = ToLowerViet(_text[start - 1]);
+        if (CayData::IsVowel(prev) || prev == L'đ') return false; // dính chữ tiếng Việt
+    }
+
+    wchar_t lower[MAX_BUFFER];
+    for (int i = 0; i < len; i++) {
+        wchar_t c = _text[start + i];
+        if (i > 0 && c >= L'A' && c <= L'Z') return false;               // camelCase, HTML
+        lower[i] = ToLowerViet(c);
+    }
+    lower[len] = L'\0';
+
+    if (OnDictLookup && OnDictLookup(lower, len)) return false;
+    if (IsCompleteSyllable(lower, len, allowExtraInitials)) return false; // trong, theo, thanh
+
+    const wchar_t* fix = OnSpellFix(lower, len);
+    if (!fix) return false;
+    int fixLen = CayStrLen(fix);
+    if (fixLen <= 0 || start + fixLen >= MAX_BUFFER) return false;
+
+    wchar_t out[MAX_BUFFER];
+    for (int i = 0; i < fixLen; i++) out[i] = fix[i];
+    if (_text[start] >= L'A' && _text[start] <= L'Z') out[0] = ToUpperViet(out[0]);
+
+    if (undoable) {
+        for (int i = 0; i < len; i++) _undoText[i] = _text[start + i];
+        _undoTextLen = len;
+        _undoEraseLen = fixLen + 1; // + dấu cách hệ điều hành gõ ngay sau
+    }
+
+    // Trên màn hình, cụm này đang đúng bằng _text[start..] (UpdateScreen hoặc FallbackToRaw).
+    if (OnInjectText) OnInjectText(len, out, fixLen);
+    for (int i = 0; i < fixLen; i++) _text[start + i] = out[i];
+    _textLen = start + fixLen;
+    _text[_textLen] = L'\0';
+    return true;
+}
+
 void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
+    // Hoàn tác tự sửa chỉ có hiệu lực với Backspace gõ ngay sau đó.
+    if (e.keyCode != Cay::KeyCode::Backspace) _undoEraseLen = 0;
+
     // 0. Reset state on Navigation or Control keys to prevent buffer desync
     if (e.keyCode == Cay::KeyCode::Escape ||
        (e.keyCode >= Cay::KeyCode::PageUp && e.keyCode <= Cay::KeyCode::Down)) { 
@@ -1155,6 +1212,14 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
     // -----------------------------------------------------------------------
     switch (vk) {
     case Cay::KeyCode::Backspace:
+        if (_bufferCount == 0 && _undoEraseLen > 0) {
+            // Vừa tự sửa + dấu cách: xoá cả hai, trả lại chữ gốc người dùng đã gõ.
+            if (OnInjectText) OnInjectText(_undoEraseLen, _undoText, _undoTextLen);
+            _undoEraseLen = 0;
+            _canRestore = false;
+            e.handled = true;
+            return;
+        }
         if (_bufferCount == 0 && _canRestore) {
             // Restore state
             _bufferCount = _savedBufferCount;
@@ -1333,6 +1398,8 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
                 }
                 // -------------------------------------
             }
+            // --- TỰ SỬA LỖI GÕ TIẾNG ANH (hoàn tác bằng Backspace chỉ sau dấu cách) ---
+            ApplySpellFix(vk == Cay::KeyCode::Space);
             CommitWord();
         }
         else ResetFull();
@@ -1376,7 +1443,7 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
                 }
             }
             // --- TỪ ĐIỂN GÕ KỸ THUẬT: từ kết thúc tại đây, dấu câu bắt đầu từ mới ---
-            if (ApplyDictionary()) CommitWord();
+            if (ApplyDictionary() || ApplySpellFix(false)) CommitWord();
         }
         // Fall through to put punctuation into buffer, maintaining 1-1 backspace mapping
     }

@@ -7,6 +7,7 @@
 #include "TechDictionary.h"
 #include "Shortcut.h"
 #include "ConfigManager.h"
+#include "SpellFix.h"
 
 static std::wstring g_screen;
 static int g_failures = 0;
@@ -241,6 +242,39 @@ static void TestShortcutIsCreated() {
     DeleteFileW(lnk.c_str());
 }
 
+static void TestSpellFix() {
+    CHECK_EQ(SpellFix::LoadBundled(), true);
+    CHECK_EQ(SpellFix::Count() > 60000, true);
+    CHECK_EQ(SpellFix::Suggest(L"conect"), std::wstring(L"connect"));     // missing letter
+    CHECK_EQ(SpellFix::Suggest(L"helllo"), std::wstring(L"hello"));       // extra letter
+    CHECK_EQ(SpellFix::Suggest(L"recieve"), std::wstring(L"receive"));    // swapped letters
+    CHECK_EQ(SpellFix::Suggest(L"definately"), std::wstring(L"definitely")); // wrong letter
+    CHECK_EQ(SpellFix::Suggest(L"connect"), std::wstring(L""));           // already right
+    CHECK_EQ(SpellFix::Suggest(L"qzxvqzxv"), std::wstring(L""));          // nothing close
+
+    TechDictionary::LoadBundled();
+    Cay::TelexEngine e;
+    e.OnDictLookup = TechDictionary::Contains;
+    e.OnSpellFix = SpellFix::Lookup;
+    CHECK_EQ(Type(e, "conect "), L"connect ");
+    CHECK_EQ(Type(e, "Conect "), L"Connect ");                   // keeps a leading capital
+    CHECK_EQ(Type(e, "please conect."), L"please connect.");     // ends with punctuation
+    CHECK_EQ(Type(e, "conect \b"), L"conect");                   // Backspace right after: undo
+    CHECK_EQ(Type(e, "conect \b\b"), L"conec");                  // ...then a normal Backspace
+    CHECK_EQ(Type(e, "conect x"), L"connect x");                 // another key: no undo
+    CHECK_EQ(Type(e, "myVarr "), L"myVarr ");                    // camelCase left alone
+    CHECK_EQ(Type(e, "HTTPP "), L"HTTPP ");                      // all caps left alone
+    CHECK_EQ(Type(e, "teh util devs "), L"teh util devs ");      // 4 letters or fewer left alone
+    CHECK_EQ(Type(e, "kubectl "), L"kubectl ");                  // tech dictionary wins
+    CHECK_EQ(Type(e, "trong theo thanh nhanh "), L"trong theo thanh nhanh "); // Vietnamese without marks
+    CHECK_EQ(Type(e, "tieesng vieetj "), L"tiếng việt ");
+    CHECK_EQ(Type(e, "Em dungf Python vowis FastAPI ddeer vieets backend."),
+             L"Em dùng Python với FastAPI để viết backend.");
+
+    e.OnSpellFix = nullptr;                                      // switch off
+    CHECK_EQ(Type(e, "conect "), L"conect ");
+}
+
 static void TestExcludedTitles() {
     // Browsers are never remembered; ones remembered by older versions are dropped on load.
     CHECK_EQ(ConfigManager::IsBrowser(L"Firefox.exe"), true);
@@ -334,6 +368,7 @@ int wmain(int argc, wchar_t** argv) {
     TestExcludedApps();
     TestExtraInitials();
     TestExcludedTitles();
+    TestSpellFix();
     if (argc > 1) TestBundledFile(argv[1]);
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

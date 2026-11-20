@@ -5,8 +5,10 @@
 #
 # Các từ đang bật mà trùng phím với một từ tiếng Việt (có ở đây thì không gõ được từ
 # tiếng Việt đó bằng đúng các phím này; muốn gõ lại thì xoá dòng tương ứng):
-#   max (mã), of (ò), if (ì), now (nơ), see (sê), test (tét), host (hót), how (hơ),
+#   of (ò), if (ì), now (nơ), see (sê), test (tét), host (hót), how (hơ),
 #   row (rơ), rust (rút), list (lít), reset (rết), nas (ná), ref (rè)
+# Đã trả lại chữ Việt khi bỏ dấu giữa từ (duyệt 20/11/2026): max (mã), last (lát), hast (hát),
+#   mast (mát), bust (bút), nest (nét), vest (vét), chest (chét), toast (toát)...
 #
 # Các từ đang TẮT vì trùng phím với từ tiếng Việt rất hay dùng. Bỏ dấu # để bật:
 # gif      (trùng: gì)
@@ -72,7 +74,6 @@ appwiz
 apt
 arduino
 argument
-arm
 arms
 arp
 array
@@ -188,7 +189,6 @@ burp
 bursar
 burst
 bury
-bust
 busy
 button
 byte
@@ -226,7 +226,6 @@ checkout
 checksum
 cheers
 chefs
-chest
 chiefer
 chiefest
 chipset
@@ -577,7 +576,6 @@ harm
 harms
 hash
 hashicorp
-hast
 hdd
 hdmi
 header
@@ -588,7 +586,6 @@ heap
 helm
 helper
 here
-hero
 heroku
 hers
 hetzner
@@ -714,7 +711,6 @@ lan
 langchain
 laptop
 laravel
-last
 latency
 law
 layout
@@ -723,7 +719,6 @@ lazy
 ldap
 leers
 lenovo
-lest
 liars
 library
 license
@@ -764,7 +759,6 @@ lose
 loser
 losers
 lost
-lust
 lvm
 macbook
 macos
@@ -784,11 +778,9 @@ margin
 mariadb
 markdown
 mars
-mast
 master
 mastodon
 maven
-max
 mcafee
 meeting
 memory
@@ -865,7 +857,6 @@ nat
 native
 need
 neovim
-nest
 nested
 nestjs
 netflix
@@ -1073,7 +1064,6 @@ ram
 rancher
 random
 ransomware
-rasp
 raspberry
 raw
 razer
@@ -1145,7 +1135,6 @@ rollback
 rollout
 rollup
 roofs
-roost
 root
 rootkit
 rosary
@@ -1360,7 +1349,6 @@ timeout
 timestamp
 tls
 tmux
-toast
 todo
 toggle
 token
@@ -1437,14 +1425,12 @@ validator
 value
 variable
 vary
-vast
 vector
 veeam
 veers
 vercel
 verse
 version
-vest
 vexes
 vga
 viettel
@@ -1538,6 +1524,26 @@ zone
 zoom
 zsh
 zustand
+#
+# --- Tài chính, kế toán, kiểm toán (đã duyệt 20/11/2026) ---
+# Chỉ gồm từ Zonkey gõ sai nếu không có ở đây. Khoảng 330 từ khác (accrual, ledger, depreciation,
+# receivable, ebitda, capex, cogs, vat...) đã tự ra đúng tiếng Anh nên không cần liệt kê.
+amortisation
+cashflow
+chargeback
+coso
+deferral
+financials
+gaap
+ias
+ifrs
+inflows
+irr
+isa
+issuer
+payables
+receivables
+sox
 #
 # --- Nhóm trùng cách gõ chuẩn của chữ Việt (xoá dòng nào để trả lại chữ Việt đó) ---
 air

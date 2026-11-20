@@ -128,12 +128,25 @@ static void TestEnglish() {
     CHECK_EQ(Type(e, "tows coo boos seeps own six "), L"tớ cô bố sếp ơn sĩ ");
     CHECK_EQ(Type(e, "chair chef buns "), L"chải chè bún ");
     CHECK_EQ(Type(e, "keeps bus low "), L"keeps bus low ");      // từ đã duyệt giữ tiếng Anh
+    // Đợt 2 (bỏ dấu giữa từ): max -> mã, hast -> hát; rust, list, host giữ tiếng Anh
+    CHECK_EQ(Type(e, "max hast mast "), L"mã hát mát ");
+    CHECK_EQ(Type(e, "rust list host "), L"rust list host ");
     const char* contractions[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",
                                    "aren't", "didn't", "don't", "can't", "it's", "that's", "let's", "where's" };
     for (const char* w : contractions) {
         std::string keys = std::string(w) + " ";
         CHECK_EQ(Type(e, keys.c_str()), W(keys.c_str()));
     }
+}
+
+static void TestFinance() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "accrual ledger depreciation ebitda capex cogs vat "),
+             L"accrual ledger depreciation ebitda capex cogs vat ");     // đã đúng nhờ danh sách tiếng Anh
+    CHECK_EQ(Type(e, "cashflow chargeback deferral gaap ifrs issuer irr "),
+             L"cashflow chargeback deferral gaap ifrs issuer irr ");    // nhóm tài chính trong từ điển
+    CHECK_EQ(Type(e, "payables receivables financials IFRS. "), L"payables receivables financials IFRS. ");
+    CHECK_EQ(Type(e, "eps ar "), L"ép ả ");                              // anh chọn giữ chữ Việt
 }
 
 static void TestVietnamese() {
@@ -201,6 +214,7 @@ int main(int argc, char** argv) {
     TestData();
     TestEnglish();
     TestVietnamese();
+    TestFinance();
     TestRequiredWords();
     TestSpellFix();
     TestExtraInitials();

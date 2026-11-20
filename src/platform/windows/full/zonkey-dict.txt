@@ -81,6 +81,16 @@ assert
 assign
 astro
 asus
+asw
+aswhite
+aswhitevn
+aswig
+aswigsyd
+aswth
+aswthlap
+aswvn
+aswvnlap
+aswvnwks
 async
 atlassian
 attribute
@@ -104,7 +114,6 @@ backup
 balancer
 bandwidth
 barcode
-barn
 barns
 bars
 base

@@ -300,6 +300,44 @@ static void TestEnglishRestore() {
     CHECK_EQ(Type(e, "tiengs "), L"tiéng ");     // sloppy Vietnamese is not forced to English
 }
 
+// Words every release must ship in the built-in dictionary (asked for by the user), and Vietnamese words
+// typed in free style (tone right after the vowel) that no English dictionary entry may hijack.
+static void TestRequiredWords() {
+    static const char* const required[] = {
+        "asw", "aswhite", "aswhitevn", "aswig", "aswigsyd", "aswth", "aswthlap", "aswvn", "aswvnlap", "aswvnwks",
+        "research", "resource", "review" };
+    static const char* const vietnamese[][2] = { { "barn", "bản" } };   // "bản" (version, edition)
+
+    CHECK_EQ(TechDictionary::LoadBundled(), true);
+    CHECK_EQ(SpellFix::LoadBundled(), true);
+    Cay::TelexEngine e;
+    e.OnDictLookup = TechDictionary::Contains;
+    e.OnSpellFix = SpellFix::Lookup;
+    e.OnEnglishWord = SpellFix::IsWordLookup;
+
+    for (const char* w : required) {
+        std::wstring ww(w, w + strlen(w));
+        CHECK_EQ(TechDictionary::Contains(ww.c_str(), (int)ww.size()), true);   // shipped in the dictionary
+        CHECK_EQ(Type(e, (std::string(w) + " ").c_str()), ww + L" ");
+        CHECK_EQ(Type(e, (std::string(w) + ".").c_str()), ww + L".");
+        CHECK_EQ(Type(e, ("(" + std::string(w) + ")").c_str()), L"(" + ww + L")");
+    }
+    CHECK_EQ(Type(e, "Aswhite "), L"Aswhite ");                  // capital letter keeps its case
+
+    for (const auto& v : vietnamese) {
+        std::string keys = std::string(v[0]) + " ";
+        std::wstring want;
+        {
+            int n = MultiByteToWideChar(CP_UTF8, 0, v[1], -1, nullptr, 0);
+            std::wstring w(n, L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, v[1], -1, &w[0], n);
+            w.resize(n - 1);
+            want = w + L" ";
+        }
+        CHECK_EQ(Type(e, keys.c_str()), want);
+    }
+}
+
 static void TestContractions() {
     CHECK_EQ(SpellFix::LoadBundled(), true);
     TechDictionary::LoadBundled();
@@ -419,6 +457,7 @@ int wmain(int argc, wchar_t** argv) {
     TestSpellFix();
     TestEnglishRestore();
     TestContractions();
+    TestRequiredWords();
     if (argc > 1) TestBundledFile(argv[1]);
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

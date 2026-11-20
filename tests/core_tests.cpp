@@ -101,6 +101,7 @@ static void TestEnglish() {
     CHECK_EQ(Type(e, "affair arrest assess "), L"affair arrest assess ");
     CHECK_EQ(Type(e, "(sure) \"saw\" "), L"(sure) \"saw\" ");
     CHECK_EQ(Type(e, "best this there "), L"best this there ");   // tiếng Anh thắng theo từ điển
+    CHECK_EQ(Type(e, "meeting meetings Meeting. "), L"meeting meetings Meeting. ");
     CHECK_EQ(Type(e, "been "), L"bên ");                          // trả lại chữ Việt "bên"
     CHECK_EQ(Type(e, "phair, been. "), L"phải, bên. ");
     const char* contractions[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",

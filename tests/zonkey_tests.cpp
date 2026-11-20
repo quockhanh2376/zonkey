@@ -275,6 +275,27 @@ static void TestSpellFix() {
     CHECK_EQ(Type(e, "conect "), L"conect ");
 }
 
+static void TestEnglishRestore() {
+    CHECK_EQ(SpellFix::LoadBundled(), true);
+    Cay::TelexEngine e;                          // no tech dictionary: the restore works on its own
+    e.OnEnglishWord = SpellFix::IsWordLookup;
+
+    // English words whose Vietnamese reading cannot be a real syllable come back as typed.
+    CHECK_EQ(Type(e, "sure "), L"sure ");        // was "sủe"
+    CHECK_EQ(Type(e, "sure."), L"sure.");        // also before punctuation
+    CHECK_EQ(Type(e, "Sure, "), L"Sure, ");
+    CHECK_EQ(Type(e, "need keep book "), L"need keep book ");
+    CHECK_EQ(Type(e, "affair arrest assess asks "), L"affair arrest assess asks "); // doubled tone keys
+    CHECK_EQ(Type(e, "arbitrary afraid answer "), L"arbitrary afraid answer ");
+    CHECK_EQ(Type(e, "week question because "), L"week question because ");
+
+    // A valid Vietnamese syllable still wins, and Vietnamese is untouched.
+    CHECK_EQ(Type(e, "air "), L"ải ");
+    CHECK_EQ(Type(e, "hoom qua tooi mowis "), L"hôm qua tôi mới ");
+    CHECK_EQ(Type(e, "tieesng vieetj kyx thuaajt "), L"tiếng việt kỹ thuật ");
+    CHECK_EQ(Type(e, "tiengs "), L"tiéng ");     // sloppy Vietnamese is not forced to English
+}
+
 static void TestExcludedTitles() {
     // Browsers are never remembered; ones remembered by older versions are dropped on load.
     CHECK_EQ(ConfigManager::IsBrowser(L"Firefox.exe"), true);
@@ -375,6 +396,7 @@ int wmain(int argc, wchar_t** argv) {
     TestExtraInitials();
     TestExcludedTitles();
     TestSpellFix();
+    TestEnglishRestore();
     if (argc > 1) TestBundledFile(argv[1]);
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

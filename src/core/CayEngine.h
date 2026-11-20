@@ -55,6 +55,11 @@ public:
     typedef const wchar_t* (*SpellFixFunc)(const wchar_t* lowerWord, int len);
     SpellFixFunc OnSpellFix = nullptr;
 
+    // Từ này (chữ thường a-z, là các phím đã gõ) có phải một từ tiếng Anh không. Dùng để quyết
+    // định trả từ về dạng gốc khi kết quả bỏ dấu không thể là âm tiết tiếng Việt (sure -> sủe).
+    typedef bool (*EnglishWordFunc)(const wchar_t* lowerWord, int len);
+    EnglishWordFunc OnEnglishWord = nullptr;
+
     InjectTextFunc OnInjectText = nullptr;
 
     bool autoRestoreEnabled = true;
@@ -127,6 +132,9 @@ private:
     // Nếu cụm chữ cái cuối của từ đang gõ có trong từ điển (OnDictLookup),
     // hiển thị lại đúng các phím đã gõ cho cụm đó. Trả về true nếu đã áp dụng.
     bool ApplyDictionary();
+
+    // Tự khôi phục từ tiếng Anh bị bỏ dấu nhầm về đúng phím đã gõ. Trả về true nếu đã khôi phục.
+    bool ApplyAutoRestore();
 
     // Sửa lỗi gõ tiếng Anh cho cụm chữ cái cuối (qua OnSpellFix). `undoable`: cho phép
     // Backspace ngay sau dấu cách trả lại chữ gốc. Trả về true nếu đã sửa.

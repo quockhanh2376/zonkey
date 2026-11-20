@@ -852,6 +852,7 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     g_engine.OnMacroLookup = MacroLookupCallback;
     TechDictionary::LoadBundled();
     SpellFix::LoadBundled();
+    g_engine.OnEnglishWord = SpellFix::IsWordLookup;
     g_engine.OnSpellFix = g_config.spellFix ? SpellFix::Lookup : nullptr;
     TechDictionary::PrepareUserFile(TechDictionary::AppDir());
     TechDictionary::ApplyUserFile(TechDictionary::UserPath());

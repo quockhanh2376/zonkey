@@ -111,6 +111,10 @@ const wchar_t* Lookup(const wchar_t* lowerWord, int len) {
     return s_result.empty() ? nullptr : s_result.c_str();
 }
 
+bool IsWordLookup(const wchar_t* lowerWord, int len) {
+    return lowerWord && len > 0 && IsWord(std::wstring(lowerWord, (size_t)len));
+}
+
 int Count() {
     return (int)g_words.size();
 }

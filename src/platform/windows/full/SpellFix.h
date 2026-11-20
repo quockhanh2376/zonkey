@@ -21,6 +21,9 @@ std::wstring Suggest(const std::wstring& lowerWord);
 // Khớp chữ ký Cay::TelexEngine::SpellFixFunc: trả về con trỏ tới từ sửa (chữ thường), hoặc nullptr.
 const wchar_t* Lookup(const wchar_t* lowerWord, int len);
 
+// Khớp chữ ký Cay::TelexEngine::EnglishWordFunc: `lowerWord` có trong danh sách từ tiếng Anh không.
+bool IsWordLookup(const wchar_t* lowerWord, int len);
+
 int Count();
 
 } // namespace SpellFix

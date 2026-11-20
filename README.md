@@ -9,6 +9,8 @@ Cài đặt: tải zonkey.zip ở trang Releases, giải nén ra một thư mụ
 
 Từ điển của bạn: chỉ có một file, zonkey-dict.txt cạnh zonkey.exe (Zonkey tự tạo ở lần chạy đầu; mở nhanh bằng menu khay "Mở từ điển"). Mỗi dòng một từ (chỉ chữ a-z) để thêm; ghi dấu trừ phía trước để bỏ một từ có sẵn, ví dụ -max. Dòng bắt đầu bằng # là ghi chú. Lưu lại rồi khởi động lại Zonkey. File này không bị ghi đè khi cập nhật.
 
+Từ tiếng Anh gõ ra chữ không thể là tiếng Việt (sure → sủe, need → nêd, affair → afair) được trả về đúng chữ đã gõ khi nhấn Space hoặc dấu câu, dựa trên danh sách từ tiếng Anh nhúng sẵn. Nếu chữ hiện ra là một âm tiết tiếng Việt thật (best → bét, this → thí, air → ải) Zonkey giữ tiếng Việt; muốn từ nào luôn là tiếng Anh thì thêm vào zonkey-dict.txt.
+
 Tự sửa lỗi gõ tiếng Anh: khi nhấn Space, từ tiếng Anh gõ sai một chữ được sửa (conect → connect, recieve → receive). Nhấn Backspace ngay sau đó để lấy lại chữ đã gõ. Không sửa từ dưới 5 chữ, từ có chữ hoa ở giữa (camelCase, HTML), từ trong từ điển gõ kỹ thuật/từ điển của bạn, và chữ tiếng Việt không dấu. Gặp từ bị sửa nhầm thì thêm nó vào zonkey-dict.txt. Tắt/bật trong Cấu hình. Danh sách từ tiếng Anh: SCOWL (wordlist.aspell.net).
 
 Từ điển luôn thắng: nếu một từ trong từ điển trùng phím với từ tiếng Việt (ví dụ max và mã, host và hót), Zonkey chọn từ trong từ điển. Muốn gõ lại từ tiếng Việt đó thì thêm dòng -max (hoặc -host...) vào zonkey-dict.txt.

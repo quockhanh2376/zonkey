@@ -249,9 +249,16 @@ void TelexEngine::FallbackToRaw() {
 
     // Update _text để phản ánh fallback.
     for (int i = 0; i < rawLen; i++) _text[i] = raw[i];
+    _text[rawLen] = L'\0';
     _textLen = rawLen;
     _toneIndex = -1;
     _canRestore = false;
+
+    // Màn hình giờ hiển thị đúng chữ thô: đồng bộ _lastOutput, nếu không UpdateScreen ở phím kế tiếp
+    // (khi từ chưa được commit, vd dấu câu) sẽ so với chữ cũ và xoá/chèn sai.
+    for (int i = 0; i < rawLen; i++) _lastOutput[i] = raw[i];
+    _lastOutput[rawLen] = L'\0';
+    _lastOutputLen = rawLen;
 }
 
 // ---------------------------------------------------------------------------
@@ -340,7 +347,9 @@ static bool IsLikelyEnglishWord(const wchar_t* text, int len) {
 // LEVEL 2: Validator cấu trúc — Kiểm tra âm tiết bằng cách walk pointer
 // ---------------------------------------------------------------------------
 // extraInitials: chấp nhận f, j, w, z làm phụ âm đầu (công tắc trong Cấu hình).
-static bool IsCompleteSyllable(const wchar_t* s, int len, bool extraInitials) {
+// strict: khắt khe như chính tả tiếng Việt thật (dùng khi từ đã kết thúc). Mặc định bảng nhân nguyên âm
+// cho phép dạng chưa gõ đủ mũ/móc (ie, ue, uo...) vì từ còn đang được gõ dở.
+static bool IsCompleteSyllable(const wchar_t* s, int len, bool extraInitials, bool strict = false) {
     if (len == 0 || len > 20) return false;
 
     // Bảng phụ âm đầu, sắp xếp: dài trước để tránh match ngắn hơn (đã có tiếng Việt)
@@ -478,6 +487,45 @@ static bool IsCompleteSyllable(const wchar_t* s, int len, bool extraInitials) {
                            isStrEqual(matchedNucleus, L"\u00ea") || // ê
                            isStrEqual(matchedNucleus, L"y");
             if (invalid) return false;
+        }
+    }
+
+    // ── CHẾ ĐỘ KHẮT KHE: luật chính tả tiếng Việt thật, chỉ dùng khi từ đã kết thúc ──
+    if (strict && matchedNucleus) {
+        auto eq = [](const wchar_t* a, const wchar_t* b) {
+            while (*a && *a == *b) { a++; b++; }
+            return *a == *b;
+        };
+        auto inList = [&](const wchar_t* const* list, int n, const wchar_t* w) {
+            for (int i = 0; i < n; i++) if (eq(list[i], w)) return true;
+            return false;
+        };
+        const bool hasFinal = matchedFinal && matchedFinal[0] != L'\0';
+
+        // Nhân còn thiếu mũ/móc/trăng: tiếng Việt thật phải là iê, uê, uô, ươ, yê, êu...
+        static const wchar_t* const kPlain[] = { L"ue", L"ie", L"ye", L"uo", L"uye", L"ieu", L"yeu", L"uoi", L"uou", L"eu", L"uu" };
+        if (inList(kPlain, (int)(sizeof(kPlain)/sizeof(kPlain[0])), matchedNucleus)) return false;
+
+        // Nguyên âm đôi/ba kết thúc bằng bán nguyên âm, hoặc ia/ua/ưa, không có phụ âm cuối.
+        static const wchar_t* const kOpenOnly[] = {
+            L"ai", L"ao", L"au", L"ay", L"\u00e2u", L"\u00e2y", L"eo", L"\u00eau", L"iu", L"oi", L"\u00f4i", L"\u01a1i",
+            L"ui", L"\u01b0i", L"\u01b0u", L"oai", L"oay", L"uay", L"i\u00eau", L"y\u00eau", L"u\u00f4i", L"\u01b0\u01a1i",
+            L"\u01b0\u01a1u", L"oao", L"oeo", L"uyu", L"ia", L"ya", L"ua", L"\u01b0a" };
+        if (hasFinal && inList(kOpenOnly, (int)(sizeof(kOpenOnly)/sizeof(kOpenOnly[0])), matchedNucleus)) return false;
+
+        // ă và â không đứng một mình.
+        if (!hasFinal && (eq(matchedNucleus, L"\u0103") || eq(matchedNucleus, L"\u00e2"))) return false;
+
+        // c/k, g/gh, ng/ngh đi với nguyên âm đúng loại (e, ê, i, y là nguyên âm trước).
+        wchar_t v0 = matchedNucleus[0];
+        bool front = (v0 == L'e' || v0 == L'\u00ea' || v0 == L'i' || v0 == L'y');
+        if (matchedInitial) {
+            if (eq(matchedInitial, L"c") && front) return false;
+            if (eq(matchedInitial, L"k") && !front) return false;
+            if (eq(matchedInitial, L"gh") && !front) return false;
+            if (eq(matchedInitial, L"g") && front) return false;
+            if (eq(matchedInitial, L"ngh") && !front) return false;
+            if (eq(matchedInitial, L"ng") && front) return false;
         }
     }
 
@@ -1142,6 +1190,75 @@ bool TelexEngine::ApplyToneMarks(int toneIndex) {
 // OnKeyDown – main entry point
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
+// ApplyAutoRestore – trả từ tiếng Anh bị bỏ dấu nhầm về đúng phím đã gõ (sure -> sủe -> sure).
+// Khôi phục khi kết quả KHÔNG thể là âm tiết tiếng Việt thật:
+//  - cách cũ: không khớp cấu trúc âm tiết và trông giống từ tiếng Anh (IsLikelyEnglishWord);
+//  - cách mới: các phím gõ là một từ trong danh sách tiếng Anh (OnEnglishWord) và kết quả vi phạm luật
+//    âm tiết khắt khe, hoặc mang dấu huyền/hỏi/ngã mà tận cùng c, ch, p, t.
+// Âm tiết tiếng Việt hợp lệ luôn thắng: "air" -> "ải" được giữ nếu "ải" hợp lệ.
+// Chỉ áp dụng khi cả từ chỉ gồm chữ cái (không lẫn dấu câu, chữ số).
+// ---------------------------------------------------------------------------
+bool TelexEngine::ApplyAutoRestore() {
+    if (!autoRestoreEnabled) return false;
+
+    if (!CayData::HasVietnameseMark(_text, _textLen)) {
+        // Không có dấu, nhưng engine có thể đã nuốt chữ khi gõ đôi phím dấu (affair -> afair, ass -> as).
+        // Các phím gõ là từ tiếng Anh mà chữ hiện ra khác đi thì trả về đúng phím gõ.
+        if (!OnEnglishWord || _bufferCount < 2) return false;
+        wchar_t raw[MAX_BUFFER];
+        bool same = (_textLen == _bufferCount);
+        for (int i = 0; i < _bufferCount; i++) {
+            wchar_t ch = _buffer[i].raw;
+            if (!IsAlpha(ch)) return false;
+            raw[i] = ToLowerViet(ch);
+            if (same && ToLowerViet(_text[i]) != raw[i]) same = false;
+        }
+        raw[_bufferCount] = L'\0';
+        if (same || !OnEnglishWord(raw, _bufferCount)) return false;
+        FallbackToRaw();
+        return true;
+    }
+
+    wchar_t textLo[MAX_BUFFER];
+    int alphaLen = 0;
+    for (int i = 0; i < _textLen; i++) {
+        wchar_t c = ToLowerViet(CayData::StripTone(_text[i]));
+        // Lọc để chỉ giữ lại chữ cái (a-z) hoặc chữ tiếng Việt (đ, nguyên âm)
+        if (IsAlpha(c) || c == L'\u0111' /*đ*/ || CayData::IsVowel(c)) textLo[alphaLen++] = c;
+    }
+    textLo[alphaLen] = L'\0';
+    if (alphaLen <= 0) return false;
+
+    bool lenient = IsCompleteSyllable(textLo, alphaLen, allowExtraInitials, false);
+    bool english = !lenient && IsLikelyEnglishWord(textLo, alphaLen);
+
+    if (!english && OnEnglishWord) {
+        bool strict = lenient && IsCompleteSyllable(textLo, alphaLen, allowExtraInitials, true);
+        if (strict) {
+            // Âm tiết tận cùng c, ch, p, t chỉ mang dấu sắc hoặc nặng (không có ngang, huyền, hỏi, ngã).
+            wchar_t last = textLo[alphaLen - 1];
+            bool ptkc = (last == L'c' || last == L'p' || last == L't') ||
+                        (alphaLen >= 2 && textLo[alphaLen - 2] == L'c' && last == L'h');
+            if (ptkc && _toneIndex != 2 && _toneIndex != 5) strict = false;
+        }
+        if (!strict) {
+            wchar_t raw[MAX_BUFFER];
+            int n = 0;
+            bool pure = (_bufferCount > 0);
+            for (int i = 0; i < _bufferCount && pure; i++) {
+                wchar_t ch = _buffer[i].raw;
+                if (!IsAlpha(ch)) pure = false; else raw[n++] = ToLowerViet(ch);
+            }
+            raw[n] = L'\0';
+            english = pure && n >= 2 && OnEnglishWord(raw, n);
+        }
+    }
+    if (!english) return false;
+    FallbackToRaw(); // Lập tức xóa từ có dấu trên màn hình, nhả lại text thô
+    return true;
+}
+
+// ---------------------------------------------------------------------------
 // ApplySpellFix – sửa lỗi gõ tiếng Anh cho cụm chữ cái ASCII cuối của từ.
 // Bỏ qua: dưới 5 chữ, chữ hoa ngoài chữ đầu, từ trong từ điển gõ kỹ thuật,
 // âm tiết tiếng Việt hợp lệ, hoặc cụm dính liền chữ tiếng Việt phía trước.
@@ -1372,32 +1489,8 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
                 return;
             }
 
-            if (autoRestoreEnabled) {
-                // --- TÍNH NĂNG 1: RESTORE ON SPACE ---
-                // Kiểm tra xem từ hiện tại có dấu tiếng Việt không
-                bool hasVietMark = CayData::HasVietnameseMark(_text, _textLen);
-                if (hasVietMark) {
-                    // Trích xuất chuỗi chữ cái cơ bản (đã lột sạch dấu thanh và dấu mũ)
-                    wchar_t textLo[MAX_BUFFER];
-                    int alphaLen = 0;
-                    for (int i = 0; i < _textLen; i++) {
-                        wchar_t c = ToLowerViet(CayData::StripTone(_text[i]));
-                        // Lọc để chỉ giữ lại chữ cái (a-z) hoặc chữ tiếng Việt (đ, nguyên âm)
-                        if (IsAlpha(c) || c == L'\u0111' /*đ*/ || CayData::IsVowel(c)) {
-                            textLo[alphaLen++] = c;
-                        }
-                    }
-                    textLo[alphaLen] = L'\0';
-                    
-                    // Nếu rớt cấu trúc âm tiết tiếng Việt -> check nếu giống tiếng Anh thì khôi phục
-                    if (alphaLen > 0 && !IsCompleteSyllable(textLo, alphaLen, allowExtraInitials)) {
-                        if (IsLikelyEnglishWord(textLo, alphaLen)) {
-                            FallbackToRaw(); // Lập tức xóa từ có dấu trên màn hình, nhả lại text thô
-                        }
-                    }
-                }
-                // -------------------------------------
-            }
+            // --- TỰ KHÔI PHỤC TỪ TIẾNG ANH (sau từ điển gõ kỹ thuật, trước tự sửa lỗi gõ) ---
+            ApplyAutoRestore();
             // --- TỰ SỬA LỖI GÕ TIẾNG ANH (hoàn tác bằng Backspace chỉ sau dấu cách) ---
             ApplySpellFix(vk == Cay::KeyCode::Space);
             CommitWord();
@@ -1443,7 +1536,12 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
                 }
             }
             // --- TỪ ĐIỂN GÕ KỸ THUẬT: từ kết thúc tại đây, dấu câu bắt đầu từ mới ---
-            if (ApplyDictionary() || ApplySpellFix(false)) CommitWord();
+            if (ApplyDictionary()) {
+                CommitWord();
+            } else {
+                ApplyAutoRestore();
+                if (ApplySpellFix(false)) CommitWord();
+            }
         }
         // Fall through to put punctuation into buffer, maintaining 1-1 backspace mapping
     }

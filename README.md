@@ -17,6 +17,8 @@ Từ điển luôn thắng: nếu một từ trong từ điển trùng phím v�
 
 Tab trình duyệt cần phím thật (console máy ảo): Zonkey cũng để nguyên phím khi tiêu đề cửa sổ có chứa một chuỗi trong mục [ExcludedTitles] của zonkey.dat; mặc định là "Console - VMware ESXi". Chuyển sang tab đó Zonkey tự về E, rời tab tự về V. Thêm chuỗi mới bằng cách ghi thêm dòng dưới [ExcludedTitles] rồi khởi động lại Zonkey.
 
+Kiểm tra đúng bản build: số phiên bản kèm mã commit hiện ở góc trên cửa sổ Cấu hình và ở Properties > Details của zonkey.exe, ví dụ 1.0.11 (a1b2c3d). Chữ -dev nghĩa là build từ mã chưa commit. Trang Releases ghi SHA-256 của zonkey.zip và zonkey.exe; so với file trên máy bằng Get-FileHash zonkey.exe -Algorithm SHA256.
+
 Chuyển sang máy mới: chép zonkey.dat (phím tắt, gõ tắt, ứng dụng ngoại trừ) và zonkey-dict.txt (từ điển của bạn) cạnh zonkey.exe sang máy mới trước khi chạy lần đầu.
 
 Build: cmake -S . -B build -G "Visual Studio 17 2022" -A x64, rồi cmake --build build --config Release --target zonkey. Chạy test: ctest --test-dir build -C Release.

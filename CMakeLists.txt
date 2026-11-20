@@ -44,7 +44,19 @@ if(WIN32)
     )
 
     add_executable(zonkey WIN32 ${CORE_SOURCES} ${PLATFORM_FULL_SOURCES} ${PLATFORM_SHARED_SOURCES})
-    target_include_directories(zonkey PRIVATE src/core src/platform/windows/shared src/platform/windows/full)
+    target_include_directories(zonkey PRIVATE src/core src/platform/windows/shared src/platform/windows/full
+        ${CMAKE_CURRENT_BINARY_DIR}/generated)
+
+    # ID bản build: mã commit (kèm "-dev" nếu mã nguồn còn sửa dở), cập nhật ở mỗi lần build.
+    add_custom_target(zonkey-buildinfo
+        COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
+            -DOUT=${CMAKE_CURRENT_BINARY_DIR}/generated/build_info.h
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/build_info.cmake
+        BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/generated/build_info.h
+        VERBATIM)
+    add_dependencies(zonkey zonkey-buildinfo)
+    set_property(SOURCE src/platform/windows/full/zonkey.rc APPEND PROPERTY OBJECT_DEPENDS
+        ${CMAKE_CURRENT_BINARY_DIR}/generated/build_info.h)
 
     # Từ điển có sẵn được nhúng qua zonkey.rc; build lại khi danh sách hoặc manifest đổi.
     set_property(SOURCE src/platform/windows/full/zonkey.rc APPEND PROPERTY OBJECT_DEPENDS

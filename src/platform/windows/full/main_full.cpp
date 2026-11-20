@@ -11,6 +11,7 @@
 #include "TechDictionary.h"
 #include "Shortcut.h"
 #include "SpellFix.h"
+#include "build_info.h"
 #include <algorithm>
 #include <commdlg.h>
 
@@ -260,7 +261,7 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
     switch (message) {
     case WM_INITDIALOG:
         SetDlgItemTextW(hDlg, IDC_TXT_HOTKEY, GetHotkeyString().c_str());
-        SetDlgItemTextW(hDlg, IDC_LBL_VERSION, L"Phiên bản " _CRT_WIDE(ZONKEY_VERSION_STR));
+        SetDlgItemTextW(hDlg, IDC_LBL_VERSION, L"Phiên bản " _CRT_WIDE(ZONKEY_VERSION_STR) L" (" _CRT_WIDE(ZONKEY_COMMIT) L")");
         SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_SETCHECK, g_config.extraInitials ? BST_CHECKED : BST_UNCHECKED, 0);
         SendDlgItemMessageW(hDlg, IDC_CHK_SPELL_FIX, BM_SETCHECK, g_config.spellFix ? BST_CHECKED : BST_UNCHECKED, 0);
         return (INT_PTR)TRUE;

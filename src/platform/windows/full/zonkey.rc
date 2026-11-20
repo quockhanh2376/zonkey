@@ -1,6 +1,7 @@
 #pragma code_page(65001)
 #include <windows.h>
 #include "resource.h"
+#include "build_info.h"
 
 // Icon của zonkey.exe (hiện ở Explorer và shortcut trên Desktop)
 1 ICON "zonkey.ico"
@@ -35,7 +36,7 @@ BEGIN
             VALUE "LegalCopyright",   "GPL-3.0. Based on Cay (github.com/tctvn/cay)"
             VALUE "OriginalFilename", "zonkey.exe"
             VALUE "ProductName",      "Zonkey"
-            VALUE "ProductVersion",   ZONKEY_VERSION_STR
+            VALUE "ProductVersion",   ZONKEY_VERSION_STR " (" ZONKEY_COMMIT ")"
         END
     END
     BLOCK "VarFileInfo"
@@ -50,8 +51,8 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMEN
 CAPTION "Zonkey - Cấu hình"
 FONT 10, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Zonkey - Bộ gõ tiếng Việt cho dân kỹ thuật",IDC_STATIC,10,10,200,10
-    RTEXT           "",IDC_LBL_VERSION,220,10,70,10
+    LTEXT           "Zonkey - Bộ gõ tiếng Việt cho dân kỹ thuật",IDC_STATIC,10,10,148,10
+    RTEXT           "",IDC_LBL_VERSION,160,10,130,10
     
     GROUPBOX        "Phím tắt bật/tắt",IDC_STATIC,10,25,280,35
     EDITTEXT        IDC_TXT_HOTKEY,20,38,180,14,ES_AUTOHSCROLL | ES_READONLY

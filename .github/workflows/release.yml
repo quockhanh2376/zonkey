@@ -29,9 +29,27 @@ jobs:
           Copy-Item build/Release/zonkey.exe dist/zonkey/
           Compress-Archive -Path dist/zonkey -DestinationPath zonkey.zip
 
+      - name: Write release notes with checksums
+        run: |
+          $zip = (Get-FileHash zonkey.zip -Algorithm SHA256).Hash.ToLower()
+          $exe = (Get-FileHash build/Release/zonkey.exe -Algorithm SHA256).Hash.ToLower()
+          $ver = (Get-Item build/Release/zonkey.exe).VersionInfo.ProductVersion
+          @(
+            "Build: $ver",
+            "Commit: $env:GITHUB_SHA",
+            "",
+            "SHA-256",
+            "- zonkey.zip: ``$zip``",
+            "- zonkey.exe: ``$exe``",
+            "",
+            "Kiểm tra: ``Get-FileHash zonkey.exe -Algorithm SHA256``"
+          ) | Out-File release-notes.md -Encoding utf8
+          Get-Content release-notes.md
+
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           files: zonkey.zip
+          body_path: release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

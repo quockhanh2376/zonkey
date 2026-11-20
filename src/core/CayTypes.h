@@ -20,6 +20,9 @@ namespace Cay {
         KeyCode keyCode = KeyCode::Unknown;          // Mã phím
         wchar_t character = 0;        // Ký tự Unicode đã chuyển đổi
         bool handled = false;             // Đã xử lý hay chưa
+        // Phím dấu câu mà ứng dụng không dịch ra ký tự (character = 0): 1 = dấu câu kết thúc từ
+        // (. , ; : ! ? ( ) ...), 2 = dấu nháy đơn (') có thể nằm trong từ (don't, couldn't).
+        int boundary = 0;
     };
 
     // Hàm callback để inject text - được gọi khi cần thay thế text

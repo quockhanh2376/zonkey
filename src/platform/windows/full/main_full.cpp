@@ -638,6 +638,20 @@ Cay::KeyCode MapVKToKeyCode(DWORD vk) {
     }
 }
 
+// Phím dấu câu (hook không dịch ra ký tự): 1 = kết thúc từ, 2 = dấu nháy đơn, 0 = không phải dấu câu.
+// Số khi giữ Shift (! @ # $ % ^ & * ( )) cũng là dấu câu.
+int PunctuationBoundary(DWORD vk, wchar_t character, bool shift) {
+    if (character != 0) return 0;
+    if (vk >= '0' && vk <= '9') return shift ? 1 : 0;
+    switch (vk) {
+        case VK_OEM_7: return shift ? 1 : 2; // ' hoặc "
+        case VK_OEM_1: case VK_OEM_PLUS: case VK_OEM_COMMA: case VK_OEM_MINUS: case VK_OEM_PERIOD:
+        case VK_OEM_2: case VK_OEM_3: case VK_OEM_4: case VK_OEM_5: case VK_OEM_6: case VK_OEM_102:
+            return 1;
+        default: return 0;
+    }
+}
+
 void OnKeyDownHook(CayIME::InputHookManager* sender, CayIME::HookKeyEventArgs& e) {
     if (e.extraInfo == CayIME::InputInjector::MAGIC_EXTRA_INFO) return;
 
@@ -707,6 +721,7 @@ void OnKeyDownHook(CayIME::InputHookManager* sender, CayIME::HookKeyEventArgs& e
     ce.keyCode = MapVKToKeyCode(e.keyCode);
     ce.character = e.character;
     ce.handled = false;
+    ce.boundary = PunctuationBoundary(e.keyCode, e.character, isShiftPressed);
     g_engine.OnKeyDown(ce);
     if (ce.handled) e.handled = true;
 }

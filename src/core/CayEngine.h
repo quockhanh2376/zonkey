@@ -136,6 +136,11 @@ private:
     // Tự khôi phục từ tiếng Anh bị bỏ dấu nhầm về đúng phím đã gõ. Trả về true nếu đã khôi phục.
     bool ApplyAutoRestore();
 
+    // Dấu câu kết thúc từ (ứng dụng không dịch ra ký tự, nên không đi qua nhánh "ký tự không phải chữ"):
+    // chạy từ điển, tự khôi phục và (trừ dấu nháy đơn) tự sửa lỗi gõ cho từ vừa gõ, rồi commit từ đó.
+    // Phím dấu câu không bị engine chặn: hệ điều hành tự gõ nó ngay sau chữ đã sửa.
+    void EndWordAtPunctuation(bool apostrophe);
+
     // Sửa lỗi gõ tiếng Anh cho cụm chữ cái cuối (qua OnSpellFix). `undoable`: cho phép
     // Backspace ngay sau dấu cách trả lại chữ gốc. Trả về true nếu đã sửa.
     bool ApplySpellFix(bool undoable);

@@ -2,6 +2,7 @@
 // Plain console program, no framework. Exit code 0 = all checks passed.
 #include <windows.h>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include "CayEngine.h"
 #include "TechDictionary.h"
@@ -47,6 +48,9 @@ static std::wstring Type(Cay::TelexEngine& eng, const char* keys) {
         char c = *p;
         Cay::KeyEvent e;
         e.character = (c == '\b') ? 0 : (wchar_t)c;
+        // Like the real app: punctuation keys carry no character, only a word-boundary flag.
+        if (c == '\'') { e.character = 0; e.boundary = 2; }
+        else if (c && strchr(".,;:!?()[]{}<>\"/\\|-_=+`~@#$%^&*", c)) { e.character = 0; e.boundary = 1; }
         if (c == ' ') e.keyCode = Cay::KeyCode::Space;
         else if (c == '\b') e.keyCode = Cay::KeyCode::Backspace;
         else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) e.keyCode = (Cay::KeyCode)(c & ~0x20);
@@ -296,6 +300,23 @@ static void TestEnglishRestore() {
     CHECK_EQ(Type(e, "tiengs "), L"tiéng ");     // sloppy Vietnamese is not forced to English
 }
 
+static void TestContractions() {
+    CHECK_EQ(SpellFix::LoadBundled(), true);
+    TechDictionary::LoadBundled();
+    Cay::TelexEngine e;
+    e.OnDictLookup = TechDictionary::Contains;
+    e.OnSpellFix = SpellFix::Lookup;
+    e.OnEnglishWord = SpellFix::IsWordLookup;
+    const char* words[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",
+                            "aren't", "weren't", "didn't", "don't", "can't", "won't", "haven't", "it's", "that's",
+                            "let's", "he's", "she's", "what's", "where's", "there's", "who's" };
+    for (const char* w : words) {
+        std::string keys = std::string(w) + " ";
+        std::wstring want(keys.begin(), keys.end());
+        CHECK_EQ(Type(e, keys.c_str()), want);
+    }
+}
+
 static void TestExcludedTitles() {
     // Browsers are never remembered; ones remembered by older versions are dropped on load.
     CHECK_EQ(ConfigManager::IsBrowser(L"Firefox.exe"), true);
@@ -397,6 +418,7 @@ int wmain(int argc, wchar_t** argv) {
     TestExcludedTitles();
     TestSpellFix();
     TestEnglishRestore();
+    TestContractions();
     if (argc > 1) TestBundledFile(argv[1]);
     else { printf("FAIL: pass the path of zonkey-dict.txt as the first argument\n"); g_failures++; }
     if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }

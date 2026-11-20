@@ -1309,6 +1309,41 @@ bool TelexEngine::ApplySpellFix(bool undoable) {
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// EndWordAtPunctuation – xem khai báo trong CayEngine.h.
+// ---------------------------------------------------------------------------
+void TelexEngine::EndWordAtPunctuation(bool apostrophe) {
+    if (_bufferCount == 0) { ResetFull(); return; }
+
+    if (ApplyDictionary()) { CommitWord(); return; }
+    ApplyAutoRestore();
+
+    if (apostrophe) {
+        // Dấu nháy đơn có thể nằm giữa từ: không tự sửa lỗi gõ (couldn't không thành could't), nhưng
+        // trả "hasn", "doesn", "isn", "wasn"... về đúng chữ khi phần trước chữ n cuối là từ tiếng Anh.
+        if (OnEnglishWord && _bufferCount >= 3) {
+            wchar_t raw[MAX_BUFFER];
+            bool pure = true, same = (_textLen == _bufferCount);
+            for (int i = 0; i < _bufferCount && pure; i++) {
+                wchar_t ch = _buffer[i].raw;
+                if (!IsAlpha(ch)) pure = false;
+                else {
+                    raw[i] = ToLowerViet(ch);
+                    if (same && ToLowerViet(_text[i]) != raw[i]) same = false;
+                }
+            }
+            raw[_bufferCount] = L'\0';
+            if (pure && !same && raw[_bufferCount - 1] == L'n' &&
+                OnEnglishWord(raw, _bufferCount - 1) && !OnEnglishWord(raw, _bufferCount)) {
+                FallbackToRaw();
+            }
+        }
+    } else {
+        ApplySpellFix(false);
+    }
+    CommitWord();
+}
+
 void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
     // Hoàn tác tự sửa chỉ có hiệu lực với Backspace gõ ngay sau đó.
     if (e.keyCode != Cay::KeyCode::Backspace) _undoEraseLen = 0;
@@ -1512,7 +1547,8 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
     // -----------------------------------------------------------------------
     if (vk < Cay::KeyCode::KeyA || vk > Cay::KeyCode::KeyZ) {
         if (e.character == 0) {
-            ResetFull();
+            if (e.boundary) EndWordAtPunctuation(e.boundary == 2);
+            else ResetFull();
             return;
         }
         

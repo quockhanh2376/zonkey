@@ -11,6 +11,8 @@ Từ điển của bạn: chỉ có một file, zonkey-dict.txt cạnh zonkey.ex
 
 Từ tiếng Anh gõ ra chữ không thể là tiếng Việt (sure → sủe, need → nêd, affair → afair) được trả về đúng chữ đã gõ khi nhấn Space hoặc dấu câu, dựa trên danh sách từ tiếng Anh nhúng sẵn. Nếu chữ hiện ra là một âm tiết tiếng Việt thật (best → bét, this → thí, air → ải) Zonkey giữ tiếng Việt; muốn từ nào luôn là tiếng Anh thì thêm vào zonkey-dict.txt.
 
+Dấu câu (. , ; : ! ? ( ) " / - ...) cũng kết thúc từ như Space: từ điển, tự khôi phục và tự sửa lỗi gõ chạy trước khi dấu câu được gõ. Dấu nháy đơn (') là ngoại lệ vì có thể nằm trong từ: don't, couldn't, hasn't được giữ nguyên, không bị sửa thành could't.
+
 Tự sửa lỗi gõ tiếng Anh: khi nhấn Space, từ tiếng Anh gõ sai một chữ được sửa (conect → connect, recieve → receive). Nhấn Backspace ngay sau đó để lấy lại chữ đã gõ. Không sửa từ dưới 5 chữ, từ có chữ hoa ở giữa (camelCase, HTML), từ trong từ điển gõ kỹ thuật/từ điển của bạn, và chữ tiếng Việt không dấu. Gặp từ bị sửa nhầm thì thêm nó vào zonkey-dict.txt. Tắt/bật trong Cấu hình. Danh sách từ tiếng Anh: SCOWL (wordlist.aspell.net).
 
 Từ điển luôn thắng: nếu một từ trong từ điển trùng phím với từ tiếng Việt (ví dụ max và mã, host và hót), Zonkey chọn từ trong từ điển. Muốn gõ lại từ tiếng Việt đó thì thêm dòng -max (hoặc -host...) vào zonkey-dict.txt.

@@ -64,8 +64,11 @@ BEGIN
     PUSHBUTTON      "Ứng dụng ngoại trừ...",IDC_BTN_OPEN_EXCLUDE,150,107,130,20,WS_TABSTOP
 
 
-    // Nút đóng
-    DEFPUSHBUTTON   "Đóng",IDOK,240,147,50,15
+    LTEXT           "Author: ZonNguyen",IDC_LBL_AUTHOR,10,150,120,10
+
+    // Lưu áp dụng hai ô tích ở trên; Đóng mà chưa Lưu thì bỏ thay đổi.
+    DEFPUSHBUTTON   "Lưu",IDC_BTN_SAVE,185,147,50,15
+    PUSHBUTTON      "Đóng",IDOK,240,147,50,15
 END
 
 IDD_MACRO_DIALOG DIALOGEX 0, 0, 300, 160

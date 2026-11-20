@@ -119,10 +119,10 @@ ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
         data.disabledApps = keep;
     }
 
-    // Trình duyệt bản cũ đã lỡ tự nhớ (vd firefox.exe sau khi chuyển E trong console ESXi): bỏ đi.
+    // Mục bản cũ đã lỡ tự nhớ (firefox.exe sau khi chuyển E trong console ESXi, hay zonkey.exe): bỏ đi.
     {
         std::vector<std::wstring> keep;
-        for (const auto& app : data.disabledApps) if (!IsBrowser(app)) keep.push_back(app);
+        for (const auto& app : data.disabledApps) if (!IsNeverRemembered(app)) keep.push_back(app);
         data.disabledApps = keep;
     }
 
@@ -155,6 +155,10 @@ bool ConfigManager::IsAppExcluded(const ConfigData& data, const std::wstring& ex
 
 bool ConfigManager::IsBrowser(const std::wstring& exeName) {
     return InList({ L"firefox.exe", L"chrome.exe", L"msedge.exe", L"brave.exe", L"opera.exe", L"vivaldi.exe" }, exeName);
+}
+
+bool ConfigManager::IsNeverRemembered(const std::wstring& exeName) {
+    return IsBrowser(exeName) || InList({ L"zonkey.exe" }, exeName);
 }
 
 bool ConfigManager::IsTitleExcluded(const ConfigData& data, const std::wstring& title) {

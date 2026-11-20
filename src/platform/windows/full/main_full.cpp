@@ -277,22 +277,33 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
         else if (LOWORD(wParam) == IDC_BTN_OPEN_EXCLUDE) {
             DialogBoxParamW(g_hInstance, MAKEINTRESOURCEW(IDD_EXCLUDE_DIALOG), hDlg, ExcludeDlgProc, 0);
         }
-        else if (LOWORD(wParam) == IDC_CHK_SPELL_FIX) {
-            g_config.spellFix = (SendDlgItemMessageW(hDlg, IDC_CHK_SPELL_FIX, BM_GETCHECK, 0, 0) == BST_CHECKED);
-            ConfigManager::SaveConfig(g_config);
-            g_engine.OnSpellFix = g_config.spellFix ? SpellFix::Lookup : nullptr;
+        else if (LOWORD(wParam) == IDC_CHK_SPELL_FIX || LOWORD(wParam) == IDC_CHK_EXTRA_INITIALS) {
+            SetDlgItemTextW(hDlg, IDC_BTN_SAVE, L"Lưu"); // có thay đổi chưa lưu
         }
-        else if (LOWORD(wParam) == IDC_CHK_EXTRA_INITIALS) {
+        else if (LOWORD(wParam) == IDC_BTN_SAVE) {
+            // Hai ô tích chỉ có hiệu lực và được ghi vào zonkey.dat khi bấm Lưu.
+            g_config.spellFix = (SendDlgItemMessageW(hDlg, IDC_CHK_SPELL_FIX, BM_GETCHECK, 0, 0) == BST_CHECKED);
             g_config.extraInitials = (SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_GETCHECK, 0, 0) == BST_CHECKED);
             ConfigManager::SaveConfig(g_config);
+            g_engine.OnSpellFix = g_config.spellFix ? SpellFix::Lookup : nullptr;
             g_engine.allowExtraInitials = g_config.extraInitials;
             g_engine.ResetFull();
+            SetDlgItemTextW(hDlg, IDC_BTN_SAVE, L"Đã lưu");
         }
         else if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL) {
             DestroyWindow(hDlg);
             g_hDlg = nullptr;
             g_capturingHotkey = false;
             return (INT_PTR)TRUE;
+        }
+        break;
+
+    case WM_CTLCOLORSTATIC:
+        // Dòng tác giả màu tím, nền theo cửa sổ.
+        if (GetDlgCtrlID((HWND)lParam) == IDC_LBL_AUTHOR) {
+            SetTextColor((HDC)wParam, RGB(128, 0, 255));
+            SetBkMode((HDC)wParam, TRANSPARENT);
+            return (INT_PTR)GetSysColorBrush(COLOR_BTNFACE);
         }
         break;
     }
@@ -428,7 +439,7 @@ void Toggle() {
     GetWindowThreadProcessId(fg, &fgPid);
     if (g_config.autoRememberApp && fgPid != GetCurrentProcessId()) {
         std::wstring exeName = GetProcessName(fg);
-        if (!exeName.empty() && !ConfigManager::IsAppExcluded(g_config, exeName) && !ConfigManager::IsBrowser(exeName)) {
+        if (!exeName.empty() && !ConfigManager::IsAppExcluded(g_config, exeName) && !ConfigManager::IsNeverRemembered(exeName)) {
             bool found = false;
             for (auto it = g_config.disabledApps.begin(); it != g_config.disabledApps.end(); ++it) {
                 if (ConfigManager::InList({ *it }, exeName)) {

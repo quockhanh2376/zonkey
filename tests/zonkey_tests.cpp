@@ -284,6 +284,12 @@ static void TestExcludedTitles() {
         L"[DisabledApps]\r\nfirefox.exe\r\nnotepad.exe\r\n\r\n[ExcludedApps]\r\nmstsc.exe\r\n");
     CHECK_EQ(ConfigManager::InList(oldRemembered.disabledApps, L"firefox.exe"), false);
     CHECK_EQ(ConfigManager::InList(oldRemembered.disabledApps, L"notepad.exe"), true);
+    // Zonkey itself is never kept in the remembered list, even in a current-format config.
+    ConfigData selfRemembered = ConfigManager::ParseConfig(
+        L"[DisabledApps]\r\nzonkey.exe\r\nnotepad.exe\r\n\r\n[ExcludedApps]\r\nmstsc.exe\r\n\r\n[ExcludedTitles]\r\n");
+    CHECK_EQ(ConfigManager::InList(selfRemembered.disabledApps, L"zonkey.exe"), false);
+    CHECK_EQ((int)selfRemembered.disabledApps.size(), 1);
+    CHECK_EQ(ConfigManager::IsNeverRemembered(L"Zonkey.exe"), true);
 
     ConfigData fresh = ConfigManager::ParseConfig(L"");           // default title rule
     CHECK_EQ(ConfigManager::IsTitleExcluded(fresh, L"Terminal - Console - VMware ESXi \x2014 Mozilla Firefox"), true);

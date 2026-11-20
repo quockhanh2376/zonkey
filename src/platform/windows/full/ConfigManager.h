@@ -49,6 +49,8 @@ public:
     static bool IsAppExcluded(const ConfigData& data, const std::wstring& exeName);
     // Trình duyệt: không bao giờ tự nhớ (mỗi tab một nhu cầu; tab đặc biệt dùng excludedTitles).
     static bool IsBrowser(const std::wstring& exeName);
+    // Không bao giờ nằm trong danh sách tự nhớ: trình duyệt và chính Zonkey.
+    static bool IsNeverRemembered(const std::wstring& exeName);
     // Tiêu đề cửa sổ có chứa một chuỗi trong excludedTitles không.
     static bool IsTitleExcluded(const ConfigData& data, const std::wstring& title);
     

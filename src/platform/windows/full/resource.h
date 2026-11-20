@@ -25,10 +25,12 @@
 #define IDC_LBL_VERSION     1016
 #define IDC_CHK_EXTRA_INITIALS 1017
 #define IDC_CHK_SPELL_FIX   1018
+#define IDC_BTN_SAVE        1019
+#define IDC_LBL_AUTHOR      1020
 #define IDR_ENGLISH_WORDS   202
 
 // Phiên bản Zonkey: sửa ở đây mỗi lần phát hành (dùng cho Properties -> Details và cửa sổ cấu hình).
-#define ZONKEY_VERSION_NUM  1,0,10,0
-#define ZONKEY_VERSION_STR  "1.0.10"
+#define ZONKEY_VERSION_NUM  1,0,11,0
+#define ZONKEY_VERSION_STR  "1.0.11"
 
 #define IDC_STATIC          -1

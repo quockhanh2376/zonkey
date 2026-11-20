@@ -30,7 +30,7 @@
 #define IDR_ENGLISH_WORDS   202
 
 // Phiên bản Zonkey: sửa ở đây mỗi lần phát hành (dùng cho Properties -> Details và cửa sổ cấu hình).
-#define ZONKEY_VERSION_NUM  1,0,14,0
-#define ZONKEY_VERSION_STR  "1.0.14"
+#define ZONKEY_VERSION_NUM  1,0,15,0
+#define ZONKEY_VERSION_STR  "1.0.15"
 
 #define IDC_STATIC          -1

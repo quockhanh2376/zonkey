@@ -123,6 +123,12 @@ private:
     // Update màn hình hiệu quả bằng cách tính toán backspaces chính xác
     void UpdateScreen(const wchar_t* newOutput, int newOutputLen);
 
+    // Hiện từ đang gõ lên màn hình. Nhận từ ngay khi đang gõ: nếu kết thúc từ ở đây sẽ được trả về
+    // chữ gốc (từ điển gõ kỹ thuật, hoặc từ tiếng Anh mà chữ có dấu không thể là tiếng Việt:
+    // meeting -> mêting) thì hiện chữ gốc luôn. Chỉ đổi màn hình, không đổi trạng thái gõ: phím tiếp
+    // theo vẫn bỏ dấu bình thường (thử trên một bản sao của engine).
+    void RenderWord();
+
     // Commit từ hiện tại: inject _text[] để thay thế những gì user thấy.
     void Commit(int extraBs = 0);
 

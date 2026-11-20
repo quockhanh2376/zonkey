@@ -245,7 +245,8 @@ void TelexEngine::FallbackToRaw() {
     }
     raw[rawLen] = L'\0';
 
-    if (OnInjectText) OnInjectText(_textLen, raw, rawLen);
+    // So với chữ đang thật sự trên màn hình (_lastOutput): có thể đã là chữ gốc nhờ nhận từ khi đang gõ.
+    UpdateScreen(raw, rawLen);
 
     // Update _text để phản ánh fallback.
     for (int i = 0; i < rawLen; i++) _text[i] = raw[i];
@@ -253,12 +254,6 @@ void TelexEngine::FallbackToRaw() {
     _textLen = rawLen;
     _toneIndex = -1;
     _canRestore = false;
-
-    // Màn hình giờ hiển thị đúng chữ thô: đồng bộ _lastOutput, nếu không UpdateScreen ở phím kế tiếp
-    // (khi từ chưa được commit, vd dấu câu) sẽ so với chữ cũ và xoá/chèn sai.
-    for (int i = 0; i < rawLen; i++) _lastOutput[i] = raw[i];
-    _lastOutput[rawLen] = L'\0';
-    _lastOutputLen = rawLen;
 }
 
 // ---------------------------------------------------------------------------
@@ -1265,6 +1260,7 @@ bool TelexEngine::ApplyAutoRestore() {
 // ---------------------------------------------------------------------------
 bool TelexEngine::ApplySpellFix(bool undoable) {
     if (!OnSpellFix || inputMethod != InputMethod::Telex) return false;
+    UpdateScreen(_text, _textLen); // màn hình phải đúng bằng _text trước khi xoá/chèn theo _text
 
     int start = _textLen;
     while (start > 0 && IsAlpha(_text[start - 1])) start--;
@@ -1396,6 +1392,20 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
             e.handled = true; // suppress the raw backspace
             _canRestore = false;
 
+            // Màn hình đang hiện chữ gốc (RenderWord nhận ra từ khi đang gõ): xoá đúng một phím gốc,
+            // từ còn lại giữ nguyên chữ gốc như người dùng đang thấy (meeting -> meetin, không ra mêtin).
+            bool showsRaw = (_lastOutputLen != _textLen);
+            for (int i = 0; !showsRaw && i < _textLen; i++) showsRaw = (_lastOutput[i] != _text[i]);
+            if (showsRaw) {
+                _bufferCount--;
+                for (int i = 0; i < _bufferCount; i++) _text[i] = _buffer[i].raw;
+                _textLen = _bufferCount;
+                _text[_textLen] = L'\0';
+                _toneIndex = -1;
+                UpdateScreen(_text, _textLen);
+                return;
+            }
+
             // Save visual output state
             int savedLastOutputLen = _lastOutputLen;
             wchar_t savedLastOutput[MAX_BUFFER];
@@ -1487,7 +1497,7 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
             for (int i = 0; i < savedLastOutputLen; i++) _lastOutput[i] = savedLastOutput[i];
             _lastOutput[_lastOutputLen] = L'\0';
 
-            UpdateScreen(_text, _textLen);
+            RenderWord();
         }
         return;
 
@@ -1609,6 +1619,36 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
     // 7. Sync screen (Centralized Rendering)
     // -----------------------------------------------------------------------
     e.handled = true;
+    RenderWord();
+}
+
+// ---------------------------------------------------------------------------
+// RenderWord – xem khai báo trong CayEngine.h.
+// ---------------------------------------------------------------------------
+void TelexEngine::RenderWord() {
+    // Chữ đang hiện còn có thể là chữ Việt (tô, đ, trê...) thì để nguyên tới hết từ, tránh chớp
+    // "too", "dd", "tree" khi đang gõ "tôi", "đi", "trên".
+    bool mayBeViet = true;
+    if (_bufferCount >= 2 && inputMethod == InputMethod::Telex) {
+        wchar_t lo[MAX_BUFFER];
+        int n = 0;
+        bool hasVowel = false;
+        for (int i = 0; i < _textLen; i++) {
+            wchar_t c = ToLowerViet(CayData::StripTone(_text[i]));
+            if (CayData::IsVowel(c)) hasVowel = true;
+            if (IsAlpha(c) || c == L'đ' || CayData::IsVowel(c)) lo[n++] = c;
+        }
+        lo[n] = L'\0';
+        mayBeViet = !hasVowel || (n > 0 && IsCompleteSyllable(lo, n, allowExtraInitials, true));
+    }
+    if (!mayBeViet) {
+        TelexEngine sim = *this;
+        sim.OnInjectText = nullptr;
+        if (sim.ApplyDictionary() || sim.ApplyAutoRestore()) {
+            UpdateScreen(sim._text, sim._textLen);
+            return;
+        }
+    }
     UpdateScreen(_text, _textLen);
 }
 

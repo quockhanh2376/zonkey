@@ -103,6 +103,17 @@ static void TestEnglish() {
     CHECK_EQ(Type(e, "best this there "), L"best this there ");   // tiếng Anh thắng theo từ điển
     CHECK_EQ(Type(e, "meeting meetings Meeting. "), L"meeting meetings Meeting. ");
     CHECK_EQ(Type(e, "Meeting "), L"Meeting ");
+    // Cách B: nhận từ ngay khi đang gõ, chưa cần dấu cách
+    CHECK_EQ(Type(e, "meeting"), L"meeting");
+    CHECK_EQ(Type(e, "Meeting"), L"Meeting");
+    CHECK_EQ(Type(e, "sure"), L"sure");
+    CHECK_EQ(Type(e, "kubectl"), L"kubectl");
+    CHECK_EQ(Type(e, "meeting"), L"meetin");                 // Backspace xoá đúng một phím gốc
+    CHECK_EQ(Type(e, "meetingg "), L"meeting ");
+    CHECK_EQ(Type(e, "meetings "), L"meetings ");
+    CHECK_EQ(Type(e, "meetin"), L"mêtin");              // chưa là từ tiếng Anh: vẫn bỏ dấu
+    CHECK_EQ(Type(e, "barn"), L"bản");                    // chữ Việt hợp lệ không bị đổi
+    CHECK_EQ(Type(e, "vieetj"), L"việt");
     CHECK_EQ(Type(e, "MEETING "), L"MEETING ");
     e.allowExtraInitials = true;                                 // cấu hình thật của người dùng
     CHECK_EQ(Type(e, "meeting "), L"meeting ");

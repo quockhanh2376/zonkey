@@ -121,6 +121,13 @@ static void TestEnglish() {
     e.allowExtraInitials = false;
     CHECK_EQ(Type(e, "been "), L"bên ");                          // trả lại chữ Việt "bên"
     CHECK_EQ(Type(e, "phair, been. "), L"phải, bên. ");
+    CHECK_EQ(Type(e, "anh sex ddi "), L"anh sẽ đi ");                // trả lại chữ Việt "sẽ"
+    CHECK_EQ(Type(e, "Sex."), L"Sẽ.");
+    // 119 từ trùng phím đã duyệt: ra chữ Việt
+    CHECK_EQ(Type(e, "mays bans toots queen its car "), L"máy bán tốt quên ít cả ");
+    CHECK_EQ(Type(e, "tows coo boos seeps own six "), L"tớ cô bố sếp ơn sĩ ");
+    CHECK_EQ(Type(e, "chair chef buns "), L"chải chè bún ");
+    CHECK_EQ(Type(e, "keeps bus low "), L"keeps bus low ");      // từ đã duyệt giữ tiếng Anh
     const char* contractions[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",
                                    "aren't", "didn't", "don't", "can't", "it's", "that's", "let's", "where's" };
     for (const char* w : contractions) {

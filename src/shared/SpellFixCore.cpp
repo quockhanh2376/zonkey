@@ -1,8 +1,8 @@
+// Tự sửa lỗi gõ tiếng Anh: phần thuật toán dùng chung cho Windows và macOS.
+// LoadBundled() do từng nền tảng định nghĩa (đọc danh sách từ nhúng trong file chạy).
 #include "SpellFix.h"
 
-#include <windows.h>
 #include <unordered_map>
-#include "resource.h"
 
 namespace SpellFix {
 
@@ -32,16 +32,6 @@ void LoadFromText(const std::string& utf8) {
         }
         if (!w.empty() && g_words.find(w) == g_words.end()) g_words[w] = rank;
     }
-}
-
-bool LoadBundled() {
-    HRSRC res = FindResourceW(nullptr, MAKEINTRESOURCEW(IDR_ENGLISH_WORDS), MAKEINTRESOURCEW(10) /* RT_RCDATA */);
-    if (!res) { g_words.clear(); return false; }
-    HGLOBAL data = LoadResource(nullptr, res);
-    const char* bytes = data ? (const char*)LockResource(data) : nullptr;
-    if (!bytes) { g_words.clear(); return false; }
-    LoadFromText(std::string(bytes, SizeofResource(nullptr, res)));
-    return true;
 }
 
 bool IsWord(const std::wstring& lowerWord) {

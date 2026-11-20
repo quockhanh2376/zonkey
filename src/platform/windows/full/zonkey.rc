@@ -10,10 +10,10 @@
 1 24 "zonkey.manifest"
 
 // Danh sách từ IT có sẵn, nhúng vào file chạy (người dùng chỉ sửa zonkey-dict.txt của mình)
-IDR_TECH_DICT RCDATA "zonkey-dict.txt"
+IDR_TECH_DICT RCDATA "../../../shared/data/zonkey-dict.txt"
 
 // Danh sách từ tiếng Anh cho tự sửa lỗi gõ (SCOWL, giấy phép ghi ở đầu file)
-IDR_ENGLISH_WORDS RCDATA "english-words.txt"
+IDR_ENGLISH_WORDS RCDATA "../../../shared/data/english-words.txt"
 
 // Thông tin phiên bản (Properties -> Details). Số phiên bản đặt ở resource.h.
 VS_VERSION_INFO VERSIONINFO

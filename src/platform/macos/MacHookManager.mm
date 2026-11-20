@@ -107,6 +107,13 @@ CGEventRef EventTapCallback(CGEventTapProxy proxy, CGEventType type, CGEventRef 
             ce.keyCode = (Cay::KeyCode)upperChar;
         } else {
             ce.keyCode = MapCGKeyCodeToCayKeyCode(keyCode);
+            // Dấu câu: như bản Windows, engine chỉ nhận cờ "kết thúc từ" (không có ký tự);
+            // dấu nháy đơn là 2 để giữ "couldn't". Chữ số vẫn đi vào như ký tự thường.
+            wchar_t ch = ce.character;
+            if (ch > 32 && ch < 127 && !(ch >= L'0' && ch <= L'9')) {
+                ce.boundary = (ch == L'\'') ? 2 : 1;
+                ce.character = 0;
+            }
         }
         
         ce.handled = false;

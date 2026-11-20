@@ -1,0 +1,186 @@
+// Test dùng chung Windows + macOS: engine Telex, từ điển gõ kỹ thuật, khôi phục từ tiếng Anh,
+// tự sửa lỗi gõ, dấu câu. Không dùng API riêng của hệ điều hành.
+// Dùng: zonkey-core-tests <zonkey-dict.txt> <english-words.txt>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+#include "CayEngine.h"
+#include "SpellFix.h"
+#include "TechDictionary.h"
+
+static std::wstring g_screen;
+static int g_failures = 0;
+
+static std::string Utf8(const std::wstring& w) {
+    std::string s;
+    for (wchar_t c : w) {
+        unsigned long u = (unsigned long)c;
+        if (u < 0x80) s += (char)u;
+        else if (u < 0x800) { s += (char)(0xC0 | (u >> 6)); s += (char)(0x80 | (u & 0x3F)); }
+        else if (u < 0x10000) { s += (char)(0xE0 | (u >> 12)); s += (char)(0x80 | ((u >> 6) & 0x3F)); s += (char)(0x80 | (u & 0x3F)); }
+        else { s += (char)(0xF0 | (u >> 18)); s += (char)(0x80 | ((u >> 12) & 0x3F)); s += (char)(0x80 | ((u >> 6) & 0x3F)); s += (char)(0x80 | (u & 0x3F)); }
+    }
+    return s;
+}
+
+static void CheckEq(const std::wstring& actual, const std::wstring& expected, const char* expr, int line) {
+    if (actual == expected) return;
+    g_failures++;
+    printf("FAIL line %d: %s\n  got      \"%s\"\n  expected \"%s\"\n", line, expr, Utf8(actual).c_str(), Utf8(expected).c_str());
+}
+static void CheckTrue(bool ok, const char* expr, int line) {
+    if (ok) return;
+    g_failures++;
+    printf("FAIL line %d: %s\n", line, expr);
+}
+#define CHECK_EQ(actual, expected) CheckEq((actual), (expected), #actual, __LINE__)
+#define CHECK(cond) CheckTrue((cond), #cond, __LINE__)
+
+static void Inject(int backspaceCount, const wchar_t* text, int len) {
+    while (backspaceCount-- > 0 && !g_screen.empty()) g_screen.pop_back();
+    g_screen.append(text, (size_t)len);
+}
+
+// Gõ `keys` vào engine mới reset và trả về màn hình mô phỏng. Phím dấu câu đi vào đúng như trong app:
+// không có ký tự, chỉ có cờ "kết thúc từ" (1), riêng dấu nháy đơn là 2.
+static std::wstring Type(Cay::TelexEngine& eng, const char* keys) {
+    eng.OnInjectText = Inject;
+    eng.ResetFull();
+    g_screen.clear();
+    for (const char* p = keys; *p; ++p) {
+        char c = *p;
+        Cay::KeyEvent e;
+        e.character = (c == '\b') ? 0 : (wchar_t)c;
+        if (c == '\'') { e.character = 0; e.boundary = 2; }
+        else if (c && strchr(".,;:!?()[]{}<>\"/\\|-_=+`~@#$%^&*", c)) { e.character = 0; e.boundary = 1; }
+        if (c == ' ') e.keyCode = Cay::KeyCode::Space;
+        else if (c == '\b') e.keyCode = Cay::KeyCode::Backspace;
+        else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) e.keyCode = (Cay::KeyCode)(c & ~0x20);
+        else e.keyCode = Cay::KeyCode::Unknown;
+        eng.OnKeyDown(e);
+        if (!e.handled) {
+            if (c == '\b') { if (!g_screen.empty()) g_screen.pop_back(); }
+            else g_screen.push_back((wchar_t)c);
+        }
+    }
+    return g_screen;
+}
+
+static std::wstring W(const char* ascii) { return std::wstring(ascii, ascii + strlen(ascii)); }
+
+static std::string ReadFile(const char* path) {
+    std::ifstream f(path, std::ios::binary);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
+}
+
+static void WireApp(Cay::TelexEngine& e) {            // giống cách app nối engine
+    e.OnDictLookup = TechDictionary::Contains;
+    e.OnSpellFix = SpellFix::Lookup;
+    e.OnEnglishWord = SpellFix::IsWordLookup;
+}
+
+static void TestData() {
+    CHECK(TechDictionary::Count() > 1500);
+    CHECK(SpellFix::Count() > 60000);
+    CHECK(TechDictionary::Contains(L"google", 6));
+    CHECK(!TechDictionary::Contains(L"barn", 4));       // "barn" gõ ra chữ Việt "bản"
+}
+
+static void TestEnglish() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "sure "), L"sure ");                // trước đây ra "sủe"
+    CHECK_EQ(Type(e, "sure."), L"sure.");                // dấu câu cũng kết thúc từ
+    CHECK_EQ(Type(e, "saw "), L"saw ");                  // trước đây ra "să"
+    CHECK_EQ(Type(e, "Saw, SAW, Sure "), L"Saw, SAW, Sure ");
+    CHECK_EQ(Type(e, "need keep book week "), L"need keep book week ");
+    CHECK_EQ(Type(e, "affair arrest assess "), L"affair arrest assess ");
+    CHECK_EQ(Type(e, "(sure) \"saw\" "), L"(sure) \"saw\" ");
+    CHECK_EQ(Type(e, "best this there "), L"best this there ");   // tiếng Anh thắng theo từ điển
+    const char* contractions[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",
+                                   "aren't", "didn't", "don't", "can't", "it's", "that's", "let's", "where's" };
+    for (const char* w : contractions) {
+        std::string keys = std::string(w) + " ";
+        CHECK_EQ(Type(e, keys.c_str()), W(keys.c_str()));
+    }
+}
+
+static void TestVietnamese() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "hoom qua tooi mowis download 1 app tuwf google "), L"hôm qua tôi mới download 1 app từ google ");
+    CHECK_EQ(Type(e, "tieesng vieetj "), L"tiếng việt ");
+    CHECK_EQ(Type(e, "kyx thuaajt "), L"kỹ thuật ");      // dấu gõ trước phụ âm cuối
+    CHECK_EQ(Type(e, "tuaafn luaajt muoosn "), L"tuần luật muốn ");
+    CHECK_EQ(Type(e, "cacs barn release sau luoon cos cacs tuwf nayf "), L"các bản release sau luôn có các từ này ");
+    CHECK_EQ(Type(e, "ddaay "), L"đây ");
+    CHECK_EQ(Type(e, "Em dungf Python vowis FastAPI ddeer vieets backend."),
+             L"Em dùng Python với FastAPI để viết backend.");
+}
+
+static void TestRequiredWords() {
+    static const char* const required[] = {
+        "asw", "aswhite", "aswhitevn", "aswig", "aswigsyd", "aswth", "aswthlap", "aswvn", "aswvnlap", "aswvnwks",
+        "research", "resource", "review" };
+    Cay::TelexEngine e; WireApp(e);
+    for (const char* w : required) {
+        std::wstring ww = W(w);
+        CHECK(TechDictionary::Contains(ww.c_str(), (int)ww.size()));
+        CHECK_EQ(Type(e, (std::string(w) + " ").c_str()), ww + L" ");
+        CHECK_EQ(Type(e, (std::string(w) + ".").c_str()), ww + L".");
+        CHECK_EQ(Type(e, ("(" + std::string(w) + ")").c_str()), L"(" + ww + L")");
+    }
+}
+
+static void TestSpellFix() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "conect "), L"connect ");
+    CHECK_EQ(Type(e, "Conect "), L"Connect ");
+    CHECK_EQ(Type(e, "conect \b"), L"conect");            // Backspace ngay sau: hoàn tác
+    CHECK_EQ(Type(e, "please conect."), L"please connect.");
+    CHECK_EQ(Type(e, "myVarr "), L"myVarr ");              // camelCase để nguyên
+    CHECK_EQ(Type(e, "kubectl "), L"kubectl ");            // từ điển kỹ thuật thắng
+    CHECK_EQ(Type(e, "trong theo thanh nhanh "), L"trong theo thanh nhanh ");
+    e.OnSpellFix = nullptr;
+    CHECK_EQ(Type(e, "conect "), L"conect ");
+}
+
+static void TestUserDictionary() {
+    Cay::TelexEngine e; WireApp(e);
+    TechDictionary::ApplyUserText("# mine\r\n-best\r\nmycompany\r\n");
+    CHECK(!TechDictionary::Contains(L"best", 4));
+    CHECK(TechDictionary::Contains(L"mycompany", 9));
+    CHECK_EQ(Type(e, "mycompany "), L"mycompany ");
+}
+
+static void TestExtraInitials() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK(!e.allowExtraInitials);
+    e.allowExtraInitials = true;
+    CHECK_EQ(Type(e, "zui zer "), L"zui zẻ ");
+    CHECK_EQ(Type(e, "jowf "), L"jờ ");
+}
+
+int main(int argc, char** argv) {
+    if (argc < 3) { printf("usage: zonkey-core-tests <zonkey-dict.txt> <english-words.txt>\n"); return 2; }
+    std::string dict = ReadFile(argv[1]), words = ReadFile(argv[2]);
+    if (dict.empty() || words.empty()) { printf("FAIL: cannot read the data files\n"); return 2; }
+    TechDictionary::LoadFromText(dict);
+    SpellFix::LoadFromText(words);
+
+    TestData();
+    TestEnglish();
+    TestVietnamese();
+    TestRequiredWords();
+    TestSpellFix();
+    TestExtraInitials();
+    // TestUserDictionary đổi từ điển nên chạy cuối
+    TestUserDictionary();
+
+    if (g_failures) { printf("%d check(s) failed\n", g_failures); return 1; }
+    printf("all checks passed\n");
+    return 0;
+}

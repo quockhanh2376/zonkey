@@ -18,7 +18,7 @@ jobs:
       - name: Build Zonkey (CMake)
         run: |
           cmake -B build
-          cmake --build build --config Release --target zonkey zonkey-tests
+          cmake --build build --config Release --target zonkey zonkey-tests zonkey-core-tests
 
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
@@ -51,5 +51,33 @@ jobs:
         with:
           files: zonkey.zip
           body_path: release-notes.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build Zonkey.app (Intel + Apple Silicon)
+        run: |
+          cmake -B build -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET="11.0"
+          cmake --build build --config Release
+
+      - name: Run shared tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Ad-hoc sign and package zonkey-mac.zip
+        run: |
+          APP=$(find build -name Zonkey.app -maxdepth 3 | head -1)
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --keepParent "$APP" zonkey-mac.zip
+          shasum -a 256 zonkey-mac.zip | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: zonkey-mac.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

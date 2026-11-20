@@ -1,17 +1,35 @@
 #pragma once
 
+#include <functional>
 #include <string>
 
 // Từ điển gõ kỹ thuật của Zonkey: danh sách từ luôn được giữ nguyên như đã gõ.
 //
-// - Danh sách có sẵn (zonkey-dict.txt trong mã nguồn) được nhúng vào zonkey.exe.
-// - Người dùng chỉ có một file: zonkey-dict.txt cạnh zonkey.exe. Mỗi dòng một từ để
-//   thêm, hoặc "-từ" để bỏ một từ có sẵn. Dòng bắt đầu bằng # là ghi chú.
+// - Danh sách có sẵn (src/shared/data/zonkey-dict.txt) được nhúng vào file chạy.
+// - Người dùng có một file riêng: zonkey-dict.txt. Mỗi dòng một từ để thêm, hoặc "-từ"
+//   để bỏ một từ có sẵn. Dòng bắt đầu bằng # là ghi chú.
 // - Chỉ nhận chữ a-z, tối đa 63 ký tự; dòng không hợp lệ bị bỏ qua.
+//
+// Phần xử lý văn bản dùng chung cho Windows và macOS (TechDictionaryCore.cpp). Phần đọc file và
+// tài nguyên nhúng riêng cho từng nền tảng.
 namespace TechDictionary {
 
-// Thay toàn bộ danh sách bằng nội dung `utf8` (định dạng danh sách có sẵn).
+// Gọi fn(từ, bỏ) cho mỗi dòng hợp lệ trong `utf8`. bỏ = dòng bắt đầu bằng '-'.
+void ForEachWord(const std::string& utf8, const std::function<void(const std::wstring&, bool)>& fn);
+
+// Thay toàn bộ danh sách bằng nội dung `utf8` (định dạng danh sách có sẵn: các dòng "-từ" bị bỏ qua).
 void LoadFromText(const std::string& utf8);
+
+// Áp dụng từ của người dùng lên danh sách hiện tại: "từ" để thêm, "-từ" để bỏ.
+void ApplyUserText(const std::string& utf8);
+
+// Khớp chữ ký Cay::TelexEngine::DictLookupFunc. `word` là chữ thường a-z.
+bool Contains(const wchar_t* word, int len);
+
+int Count();
+
+#ifdef _WIN32
+// --- Chỉ có trên Windows (TechDictionaryWin.cpp) ---
 
 // Thay toàn bộ danh sách bằng nội dung file. Không đọc được thì danh sách rỗng.
 void LoadFromFile(const std::wstring& path);
@@ -19,8 +37,6 @@ void LoadFromFile(const std::wstring& path);
 // Thay toàn bộ danh sách bằng danh sách nhúng trong file chạy. Trả về false nếu không có.
 bool LoadBundled();
 
-// Áp dụng từ của người dùng lên danh sách hiện tại: "từ" để thêm, "-từ" để bỏ.
-void ApplyUserText(const std::string& utf8);
 void ApplyUserFile(const std::wstring& path);
 
 // Chuẩn bị file từ điển của người dùng trong thư mục `dir` (kết thúc bằng '\'):
@@ -36,10 +52,6 @@ std::wstring AppDir();
 
 // zonkey-dict.txt cạnh file chạy.
 std::wstring UserPath();
-
-// Khớp chữ ký Cay::TelexEngine::DictLookupFunc. `word` là chữ thường a-z.
-bool Contains(const wchar_t* word, int len);
-
-int Count();
+#endif
 
 } // namespace TechDictionary

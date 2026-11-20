@@ -2,6 +2,10 @@
 #import "MacHookManager.h"
 #import "MacInputInjector.h"
 #import "CayEngine.h"
+#import "MacResources.h"
+#import "SpellFix.h"
+#import "TechDictionary.h"
+#import "build_info.h"
 #import <ServiceManagement/ServiceManagement.h>
 
 namespace CayIME {
@@ -18,14 +22,22 @@ namespace CayIME {
     NSArray *apps = [NSRunningApplication runningApplicationsWithBundleIdentifier:[[NSBundle mainBundle] bundleIdentifier]];
     if ([apps count] > 1) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"CayIME đang chạy!"];
+        [alert setMessageText:@"Zonkey đang chạy!"];
         [alert runModal];
         [NSApp terminate:nil];
         return;
     }
 
-    // Gắn Callback Inject Text
+    // Gắn callback: chèn chữ, từ điển gõ kỹ thuật, từ tiếng Anh, tự sửa lỗi gõ
     CayIME::g_engine.OnInjectText = CayIME::MacInputInjector::ReplaceText;
+    if (!ZonkeyMac::LoadData()) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        [alert setMessageText:@"Thiếu danh sách từ trong Zonkey.app (Contents/Resources)."];
+        [alert runModal];
+    }
+    CayIME::g_engine.OnDictLookup = TechDictionary::Contains;
+    CayIME::g_engine.OnEnglishWord = SpellFix::IsWordLookup;
+    [self applyOptions];
 
     // Chạy Hook
     if (!CayIME::MacHookManager::Initialize()) {
@@ -40,10 +52,10 @@ namespace CayIME {
     
     // Lần chạy đầu tiên
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    if (![defaults boolForKey:@"CayHasLaunchedBefore"]) {
+    if (![defaults boolForKey:@"ZonkeyHasLaunchedBefore"]) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Cay - Lần chạy đầu tiên"];
-        [alert setInformativeText:@"Bạn có muốn Cay tự động chạy khi khởi động máy không?"];
+        [alert setMessageText:@"Zonkey - Lần chạy đầu tiên"];
+        [alert setInformativeText:@"Bạn có muốn Zonkey tự động chạy khi khởi động máy không?"];
         [alert addButtonWithTitle:@"Có"];
         [alert addButtonWithTitle:@"Không"];
         
@@ -62,7 +74,7 @@ namespace CayIME {
             }
         }
         
-        [defaults setBool:YES forKey:@"CayHasLaunchedBefore"];
+        [defaults setBool:YES forKey:@"ZonkeyHasLaunchedBefore"];
     }
 
     // Lắng nghe Notification từ HookManager để cập nhật giao diện khi toggle bằng phím tắt
@@ -83,6 +95,22 @@ namespace CayIME {
     NSMenuItem *toggleItem = [[NSMenuItem alloc] initWithTitle:@"Bật / Tắt (Cmd + Shift)" action:@selector(toggleFromMenu) keyEquivalent:@""];
     [menu addItem:toggleItem];
     
+    [menu addItem:[NSMenuItem separatorItem]];
+
+    // Hai tuỳ chọn như bản Windows (lưu trong NSUserDefaults)
+    NSMenuItem *spellItem = [[NSMenuItem alloc] initWithTitle:@"Tự sửa lỗi gõ tiếng Anh" action:@selector(toggleOption:) keyEquivalent:@""];
+    spellItem.representedObject = @"ZonkeySpellFix";
+    spellItem.state = [self optionOn:@"ZonkeySpellFix" defaultValue:YES] ? NSControlStateValueOn : NSControlStateValueOff;
+    [menu addItem:spellItem];
+
+    NSMenuItem *initialsItem = [[NSMenuItem alloc] initWithTitle:@"Cho phép f, j, w, z làm phụ âm đầu" action:@selector(toggleOption:) keyEquivalent:@""];
+    initialsItem.representedObject = @"ZonkeyExtraInitials";
+    initialsItem.state = [self optionOn:@"ZonkeyExtraInitials" defaultValue:NO] ? NSControlStateValueOn : NSControlStateValueOff;
+    [menu addItem:initialsItem];
+
+    NSMenuItem *dictItem = [[NSMenuItem alloc] initWithTitle:@"Mở từ điển của bạn" action:@selector(openUserDict) keyEquivalent:@""];
+    [menu addItem:dictItem];
+
     [menu addItem:[NSMenuItem separatorItem]];
 
     NSMenuItem *autoStartItem = [[NSMenuItem alloc] initWithTitle:@"Khởi động cùng macOS" action:@selector(toggleAutoStart:) keyEquivalent:@""];
@@ -142,6 +170,30 @@ namespace CayIME {
     }
 }
 
+- (BOOL)optionOn:(NSString *)key defaultValue:(BOOL)def {
+    id v = [[NSUserDefaults standardUserDefaults] objectForKey:key];
+    return v ? [v boolValue] : def;
+}
+
+- (void)applyOptions {
+    CayIME::g_engine.OnSpellFix = [self optionOn:@"ZonkeySpellFix" defaultValue:YES] ? SpellFix::Lookup : nullptr;
+    CayIME::g_engine.allowExtraInitials = [self optionOn:@"ZonkeyExtraInitials" defaultValue:NO];
+}
+
+- (void)toggleOption:(NSMenuItem *)item {
+    NSString *key = item.representedObject;
+    BOOL on = ![self optionOn:key defaultValue:[key isEqualToString:@"ZonkeySpellFix"]];
+    [[NSUserDefaults standardUserDefaults] setBool:on forKey:key];
+    item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+    [self applyOptions];
+    CayIME::MacHookManager::ResetEngine();
+}
+
+- (void)openUserDict {
+    NSString *path = [NSString stringWithUTF8String:ZonkeyMac::UserDictPath().c_str()];
+    [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:path]];
+}
+
 - (void)toggleFromMenu {
     [self toggleIME];
 }
@@ -185,10 +237,12 @@ namespace CayIME {
 
 - (void)showAbout {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"Cay – Bộ gõ tiếng Việt Telex v1.0.7"];
+    NSString *ver = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    [alert setMessageText:[NSString stringWithFormat:@"Zonkey v%@ (%s) – Gõ Telex Việt + Anh cho dân IT", ver, ZONKEY_COMMIT]];
     [alert setInformativeText:@"aa→â  aw→ă  dd→đ  ee→ê  oo→ô  ow→ơ  uw→ư\n"
                               @"s=sắc  f=huyền  r=hỏi  x=ngã  j=nặng\n\n"
-                              @"License: GPL-3.0\nSource: github.com/tctvn/cay"];
+                              @"Từ điển của bạn: menu → Mở từ điển của bạn\n"
+                              @"License: GPL-3.0 (dựa trên Cay – github.com/tctvn/cay)"];
     [alert runModal];
 }
 

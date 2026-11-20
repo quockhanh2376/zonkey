@@ -1,63 +1,11 @@
+// Phần của TechDictionary chỉ có trên Windows: đọc file, tài nguyên nhúng, chuyển cấu hình cũ.
+// Phần xử lý văn bản dùng chung nằm ở src/shared/TechDictionaryCore.cpp.
 #include "TechDictionary.h"
 
 #include <windows.h>
-#include <unordered_set>
 #include "resource.h"
 
 namespace TechDictionary {
-
-static const size_t kMaxWordLen = 63; // engine buffer là 64
-
-static std::unordered_set<std::wstring> g_words;
-
-// Gọi `fn(word, remove)` cho mỗi dòng hợp lệ. `remove` = dòng bắt đầu bằng '-'.
-template <class Fn>
-static void ForEachWord(const std::string& utf8, Fn fn) {
-    size_t pos = 0;
-    if (utf8.compare(0, 3, "\xEF\xBB\xBF") == 0) pos = 3; // BOM của Notepad
-
-    while (pos < utf8.size()) {
-        size_t end = utf8.find('\n', pos);
-        if (end == std::string::npos) end = utf8.size();
-
-        size_t a = pos, b = end;
-        while (a < b && (utf8[a] == ' ' || utf8[a] == '\t' || utf8[a] == '\r')) a++;
-        while (b > a && (utf8[b - 1] == ' ' || utf8[b - 1] == '\t' || utf8[b - 1] == '\r')) b--;
-        pos = end + 1;
-
-        if (a == b || utf8[a] == '#') continue;
-        bool remove = (utf8[a] == '-');
-        if (remove) {
-            a++;
-            while (a < b && (utf8[a] == ' ' || utf8[a] == '\t')) a++; // cho phép "- max"
-        }
-
-        size_t len = b - a;
-        if (len == 0 || len > kMaxWordLen) continue;
-
-        std::wstring word;
-        for (size_t i = a; i < b; i++) {
-            char c = utf8[i];
-            if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
-            if (c < 'a' || c > 'z') { word.clear(); break; }
-            word.push_back((wchar_t)c);
-        }
-        if (!word.empty()) fn(word, remove);
-    }
-}
-
-void ApplyUserText(const std::string& utf8) {
-    ForEachWord(utf8, [](const std::wstring& w, bool remove) {
-        if (remove) g_words.erase(w); else g_words.insert(w);
-    });
-}
-
-void LoadFromText(const std::string& utf8) {
-    g_words.clear();
-    ForEachWord(utf8, [](const std::wstring& w, bool remove) {
-        if (!remove) g_words.insert(w);
-    });
-}
 
 static std::string ReadWholeFile(const std::wstring& path) {
     std::string content;
@@ -85,10 +33,10 @@ void ApplyUserFile(const std::wstring& path) {
 
 bool LoadBundled() {
     HRSRC res = FindResourceW(nullptr, MAKEINTRESOURCEW(IDR_TECH_DICT), MAKEINTRESOURCEW(10) /* RT_RCDATA */);
-    if (!res) { g_words.clear(); return false; }
+    if (!res) { LoadFromText(std::string()); return false; }
     HGLOBAL data = LoadResource(nullptr, res);
     const char* bytes = data ? (const char*)LockResource(data) : nullptr;
-    if (!bytes) { g_words.clear(); return false; }
+    if (!bytes) { LoadFromText(std::string()); return false; }
     LoadFromText(std::string(bytes, SizeofResource(nullptr, res)));
     return true;
 }
@@ -148,14 +96,5 @@ std::wstring AppDir() {
 }
 
 std::wstring UserPath() { return AppDir() + L"zonkey-dict.txt"; }
-
-bool Contains(const wchar_t* word, int len) {
-    if (!word || len <= 0) return false;
-    return g_words.find(std::wstring(word, (size_t)len)) != g_words.end();
-}
-
-int Count() {
-    return (int)g_words.size();
-}
 
 } // namespace TechDictionary

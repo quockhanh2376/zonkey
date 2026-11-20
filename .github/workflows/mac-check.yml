@@ -1,12 +1,13 @@
 name: macOS build check
 
-# Chỉ kiểm tra bản macOS còn biên dịch được (không phát hành gì).
+# Chỉ kiểm tra bản macOS còn biên dịch được và test dùng chung còn qua (không phát hành gì).
 on:
   push:
     branches: [main]
     paths:
-      - 'src/core/**'
-      - 'src/platform/macos/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'cmake/**'
       - 'CMakeLists.txt'
       - '.github/workflows/mac-check.yml'
   workflow_dispatch:
@@ -27,3 +28,6 @@ jobs:
             grep -E "error:" build.log | head -20 | sed 's/^/::error::/'
             exit 1
           }
+
+      - name: Run shared tests
+        run: ctest --test-dir build -C Release --output-on-failure

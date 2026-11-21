@@ -131,6 +131,13 @@ static void TestEnglish() {
     // Đợt 2 (bỏ dấu giữa từ): max -> mã, hast -> hát; rust, list, host giữ tiếng Anh
     CHECK_EQ(Type(e, "max hast mast "), L"mã hát mát ");
     CHECK_EQ(Type(e, "rust list host "), L"rust list host ");
+    // Đợt 3: chữ Việt hiếm trả về tiếng Anh; chữ đời thường giữ chữ Việt
+    CHECK_EQ(Type(e, "sees guts cheer taps "), L"sees guts cheer taps ");
+    CHECK_EQ(Type(e, "buns rats nor "), L"bún rát nỏ ");
+    // Bổ sung từ New.txt
+    CHECK_EQ(Type(e, "assignee handover hardcode param stdout cgroup redact "),
+             L"assignee handover hardcode param stdout cgroup redact ");
+    CHECK_EQ(Type(e, "xero ufw as docs "), L"xero ufw á dóc ");   // đợt 4: as, docs giữ chữ Việt
     const char* contractions[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",
                                    "aren't", "didn't", "don't", "can't", "it's", "that's", "let's", "where's" };
     for (const char* w : contractions) {

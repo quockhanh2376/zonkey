@@ -395,6 +395,23 @@ void ToggleAutoStart() {
     }
 }
 
+// Tự khởi động trỏ đúng file đang chạy. Registry lưu đường dẫn lúc bật tính năng; chép bản mới sang
+// thư mục khác (hay từng bật khi chạy bản build thử) thì Windows vẫn mở bản cũ ở đường dẫn cũ.
+void SyncAutoStartPath() {
+    HKEY hKey;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_READ | KEY_WRITE, &hKey) != ERROR_SUCCESS) return;
+    wchar_t saved[MAX_PATH + 2] = { 0 };
+    DWORD size = sizeof(saved) - sizeof(wchar_t), type = 0;
+    if (RegQueryValueExW(hKey, L"Zonkey", nullptr, &type, (BYTE*)saved, &size) == ERROR_SUCCESS) {
+        wchar_t exePath[MAX_PATH];
+        GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+        if (lstrcmpiW(saved, exePath) != 0) {
+            RegSetValueExW(hKey, L"Zonkey", 0, REG_SZ, (const BYTE*)exePath, (DWORD)(lstrlenW(exePath) + 1) * sizeof(wchar_t));
+        }
+    }
+    RegCloseKey(hKey);
+}
+
 void UpdateTrayIcon(bool isAdd) {
     g_nid.hIcon = g_enabled ? g_iconOn : g_iconOff;
     std::wstring hotkeyStr = GetHotkeyString();
@@ -850,6 +867,7 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     } else {
         RegCloseKey(hKeyFirst);
     }
+    SyncAutoStartPath();
 
     // Shortcut trên Desktop (sau khối "lần chạy đầu" ở trên, vì khối đó dựa vào việc
     // khoá registry SOFTWARE\Zonkey chưa tồn tại).

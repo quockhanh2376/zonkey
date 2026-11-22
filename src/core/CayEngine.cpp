@@ -1228,7 +1228,8 @@ bool TelexEngine::ApplyAutoRestore() {
     bool english = !lenient && IsLikelyEnglishWord(textLo, alphaLen);
 
     if (!english && OnEnglishWord) {
-        bool strict = lenient && IsCompleteSyllable(textLo, alphaLen, allowExtraInitials, true);
+        // f, j, w, z đầu từ chỉ là kiểu gõ tắt (zui, jờ): thua từ tiếng Anh thật (farm, first, was, zero).
+        bool strict = lenient && IsCompleteSyllable(textLo, alphaLen, false, true);
         if (strict) {
             // Âm tiết tận cùng c, ch, p, t chỉ mang dấu sắc hoặc nặng (không có ngang, huyền, hỏi, ngã).
             wchar_t last = textLo[alphaLen - 1];
@@ -1639,7 +1640,7 @@ void TelexEngine::RenderWord() {
             if (IsAlpha(c) || c == L'đ' || CayData::IsVowel(c)) lo[n++] = c;
         }
         lo[n] = L'\0';
-        mayBeViet = !hasVowel || (n > 0 && IsCompleteSyllable(lo, n, allowExtraInitials, true));
+        mayBeViet = !hasVowel || (n > 0 && IsCompleteSyllable(lo, n, false, true));   // f/j/w/z: như ApplyAutoRestore
     }
     if (!mayBeViet) {
         TelexEngine sim = *this;

@@ -209,6 +209,10 @@ static void TestExtraInitials() {
     e.allowExtraInitials = true;
     CHECK_EQ(Type(e, "zui zer "), L"zui zẻ ");
     CHECK_EQ(Type(e, "jowf "), L"jờ ");
+    // f, j, w, z chỉ là kiểu gõ tắt: thua từ tiếng Anh thật (trước đây farm -> fảm, first -> fít)
+    CHECK_EQ(Type(e, "farm first just was were zero west "), L"farm first just was were zero west ");
+    CHECK_EQ(Type(e, "farm"), L"farm");                                   // đúng ngay khi đang gõ
+    CHECK_EQ(Type(e, "zui zer phair "), L"zui zẻ phải ");
 }
 
 int main(int argc, char** argv) {

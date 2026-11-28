@@ -138,6 +138,10 @@ static void TestEnglish() {
     CHECK_EQ(Type(e, "assignee handover hardcode param stdout cgroup redact "),
              L"assignee handover hardcode param stdout cgroup redact ");
     CHECK_EQ(Type(e, "xero ufw as docs "), L"xero ufw á dóc ");   // đợt 4: as, docs giữ chữ Việt
+    // Windows 11, macOS
+    CHECK_EQ(Type(e, "taskbar esc airplay defrag iterm installer toast "),
+             L"taskbar esc airplay defrag iterm installer toast ");
+    CHECK_EQ(Type(e, "desktop finder spotlight "), L"desktop finder spotlight ");
     const char* contractions[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",
                                    "aren't", "didn't", "don't", "can't", "it's", "that's", "let's", "where's" };
     for (const char* w : contractions) {

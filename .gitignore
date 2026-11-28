@@ -30,3 +30,7 @@ _ReSharper.*
 
 build/
 build-fcitx5/
+
+# Ghi chú làm việc của anh Zon (danh sách từ, file duyệt), không đưa lên GitHub
+New.txt
+duyet-*.txt

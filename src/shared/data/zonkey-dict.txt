@@ -1579,6 +1579,18 @@ ufw
 ux
 xero
 #
+# --- Windows 11 và macOS (28/11/2026): từ giao diện hệ điều hành mà Zonkey từng gõ sai; toast theo lựa chọn của anh Zon ---
+airplay
+centre
+defrag
+diskmgmt
+esc
+installer
+iterm
+taskbar
+taskbars
+toast
+#
 # --- Nhóm trùng cách gõ chuẩn của chữ Việt (xoá dòng nào để trả lại chữ Việt đó) ---
 air
 bangs

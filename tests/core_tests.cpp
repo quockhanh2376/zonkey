@@ -141,6 +141,8 @@ static void TestEnglish() {
     // Windows 11, macOS
     CHECK_EQ(Type(e, "taskbar esc airplay defrag iterm installer toast "),
              L"taskbar esc airplay defrag iterm installer toast ");
+    CHECK_EQ(Type(e, "taskview bootcamp workgroup favourite entra intune spooler caffeinate touchid faceid lusrmgr "),
+             L"taskview bootcamp workgroup favourite entra intune spooler caffeinate touchid faceid lusrmgr ");
     CHECK_EQ(Type(e, "desktop finder spotlight "), L"desktop finder spotlight ");
     const char* contractions[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",
                                    "aren't", "didn't", "don't", "can't", "it's", "that's", "let's", "where's" };

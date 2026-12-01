@@ -84,16 +84,6 @@ assert
 assign
 astro
 asus
-asw
-aswhite
-aswhitevn
-aswig
-aswigsyd
-aswth
-aswthlap
-aswvn
-aswvnlap
-aswvnwks
 async
 atlassian
 attribute

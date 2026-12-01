@@ -176,7 +176,6 @@ static void TestVietnamese() {
 
 static void TestRequiredWords() {
     static const char* const required[] = {
-        "asw", "aswhite", "aswhitevn", "aswig", "aswigsyd", "aswth", "aswthlap", "aswvn", "aswvnlap", "aswvnwks",
         "research", "resource", "review" };
     Cay::TelexEngine e; WireApp(e);
     for (const char* w : required) {

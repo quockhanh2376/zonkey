@@ -190,14 +190,14 @@ static void TestPrepareUserFile() {
     // Upgrade from <= 1.0.4: old bundled list put aside, personal words moved into the one file.
     std::wstring old = TempDir(L"zonkey-test-upgrade");
     WriteText(old + L"zonkey-dict.txt", "\xEF\xBB\xBF# Zonkey - từ điển gõ kỹ thuật (IT)\r\nadd\r\nmax\r\n");
-    WriteText(old + L"zonkey-dict-user.txt", "# Zonkey - từ điển riêng của bạn\r\naswig\r\nTenrieng\r\n");
+    WriteText(old + L"zonkey-dict-user.txt", "# Zonkey - từ điển riêng của bạn\r\nmycorp\r\nTenrieng\r\n");
     TechDictionary::PrepareUserFile(old);
     CHECK_EQ(Exists(old + L"zonkey-dict.old.txt"), true);
     CHECK_EQ(Exists(old + L"zonkey-dict-user.old.txt"), true);
     CHECK_EQ(Exists(old + L"zonkey-dict-user.txt"), false);
     TechDictionary::LoadFromText("");
     TechDictionary::ApplyUserFile(old + L"zonkey-dict.txt");
-    CHECK_EQ(TechDictionary::Contains(L"aswig", 5), true);
+    CHECK_EQ(TechDictionary::Contains(L"mycorp", 6), true);
     CHECK_EQ(TechDictionary::Contains(L"tenrieng", 8), true);
     CHECK_EQ(TechDictionary::Contains(L"max", 3), false);    // old bundled words are not copied
     CHECK_EQ(TechDictionary::Count(), 2);
@@ -304,7 +304,6 @@ static void TestEnglishRestore() {
 // typed in free style (tone right after the vowel) that no English dictionary entry may hijack.
 static void TestRequiredWords() {
     static const char* const required[] = {
-        "asw", "aswhite", "aswhitevn", "aswig", "aswigsyd", "aswth", "aswthlap", "aswvn", "aswvnlap", "aswvnwks",
         "research", "resource", "review" };
     static const char* const vietnamese[][2] = { { "barn", "bản" } };   // "bản" (version, edition)
 
@@ -322,7 +321,7 @@ static void TestRequiredWords() {
         CHECK_EQ(Type(e, (std::string(w) + ".").c_str()), ww + L".");
         CHECK_EQ(Type(e, ("(" + std::string(w) + ")").c_str()), L"(" + ww + L")");
     }
-    CHECK_EQ(Type(e, "Aswhite "), L"Aswhite ");                  // capital letter keeps its case
+    CHECK_EQ(Type(e, "Review "), L"Review ");                    // capital letter keeps its case
 
     for (const auto& v : vietnamese) {
         std::string keys = std::string(v[0]) + " ";

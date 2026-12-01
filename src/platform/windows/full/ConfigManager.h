@@ -31,6 +31,8 @@ struct ConfigData {
     bool extraInitials = false;
     // Tự sửa lỗi gõ tiếng Anh (conect -> connect). Mặc định bật.
     bool spellFix = true;
+    // Luôn chạy quyền admin: gõ được trong cửa sổ Admin (Terminal, PowerShell). Tự khởi động qua Task Scheduler.
+    bool runAsAdmin = false;
 };
 
 class ConfigManager {

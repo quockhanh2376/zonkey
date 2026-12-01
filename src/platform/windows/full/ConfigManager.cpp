@@ -90,6 +90,7 @@ ConfigData ConfigManager::ParseConfig(const std::wstring& text) {
                     if (key == L"AutoRememberApp") data.autoRememberApp = (val == L"1");
                     else if (key == L"ExtraInitials") data.extraInitials = (val == L"1");
                     else if (key == L"SpellFix") data.spellFix = (val == L"1");
+                    else if (key == L"RunAsAdmin") data.runAsAdmin = (val == L"1");
                 }
             } else if (section == 4) {
                 data.disabledApps.push_back(line);
@@ -192,6 +193,7 @@ void ConfigManager::SaveConfig(const ConfigData& data) {
     text += L"AutoRememberApp=" + std::wstring(data.autoRememberApp ? L"1" : L"0") + L"\r\n";
     text += L"ExtraInitials=" + std::wstring(data.extraInitials ? L"1" : L"0") + L"\r\n";
     text += L"SpellFix=" + std::wstring(data.spellFix ? L"1" : L"0") + L"\r\n";
+    text += L"RunAsAdmin=" + std::wstring(data.runAsAdmin ? L"1" : L"0") + L"\r\n";
     
     text += L"\r\n[DisabledApps]\r\n";
     for (const auto& app : data.disabledApps) {

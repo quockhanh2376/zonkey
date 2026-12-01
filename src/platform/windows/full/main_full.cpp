@@ -53,6 +53,10 @@ HWND g_hExcludeDlg = nullptr;
 // Forward declarations
 void Toggle();
 void UpdateTrayIcon(bool isAdd = false);
+bool IsElevated();
+bool IsAutoStart();
+void SetAutoStart(bool on);
+bool RestartAsAdmin(HWND hWnd);
 
 // Macro lookup callback
 const wchar_t* MacroLookupCallback(const wchar_t* input) {
@@ -264,6 +268,7 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
         SetDlgItemTextW(hDlg, IDC_LBL_VERSION, L"Phiên bản " _CRT_WIDE(ZONKEY_VERSION_STR) L" (" _CRT_WIDE(ZONKEY_COMMIT) L")");
         SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_SETCHECK, g_config.extraInitials ? BST_CHECKED : BST_UNCHECKED, 0);
         SendDlgItemMessageW(hDlg, IDC_CHK_SPELL_FIX, BM_SETCHECK, g_config.spellFix ? BST_CHECKED : BST_UNCHECKED, 0);
+        SendDlgItemMessageW(hDlg, IDC_CHK_RUN_AS_ADMIN, BM_SETCHECK, g_config.runAsAdmin ? BST_CHECKED : BST_UNCHECKED, 0);
         return (INT_PTR)TRUE;
 
     case WM_COMMAND:
@@ -278,7 +283,7 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
         else if (LOWORD(wParam) == IDC_BTN_OPEN_EXCLUDE) {
             DialogBoxParamW(g_hInstance, MAKEINTRESOURCEW(IDD_EXCLUDE_DIALOG), hDlg, ExcludeDlgProc, 0);
         }
-        else if (LOWORD(wParam) == IDC_CHK_SPELL_FIX || LOWORD(wParam) == IDC_CHK_EXTRA_INITIALS) {
+        else if (LOWORD(wParam) == IDC_CHK_SPELL_FIX || LOWORD(wParam) == IDC_CHK_EXTRA_INITIALS || LOWORD(wParam) == IDC_CHK_RUN_AS_ADMIN) {
             SetDlgItemTextW(hDlg, IDC_BTN_SAVE, L"Lưu"); // có thay đổi chưa lưu
         }
         else if (LOWORD(wParam) == IDC_BTN_SAVE) {
@@ -290,6 +295,28 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
             g_engine.allowExtraInitials = g_config.extraInitials;
             g_engine.ResetFull();
             SetDlgItemTextW(hDlg, IDC_BTN_SAVE, L"Đã lưu");
+
+            bool runAsAdmin = (SendDlgItemMessageW(hDlg, IDC_CHK_RUN_AS_ADMIN, BM_GETCHECK, 0, 0) == BST_CHECKED);
+            if (runAsAdmin != g_config.runAsAdmin) {
+                g_config.runAsAdmin = runAsAdmin;
+                ConfigManager::SaveConfig(g_config);
+                if (runAsAdmin && !IsElevated()) {
+                    // Bản quyền admin mới mở sẽ tự chuyển tự khởi động sang Task Scheduler (SyncAutoStartPath).
+                    if (RestartAsAdmin(hDlg)) {
+                        DestroyWindow(hDlg);
+                        g_hDlg = nullptr;
+                        Shell_NotifyIconW(NIM_DELETE, &g_nid);
+                        PostQuitMessage(0);
+                        return (INT_PTR)TRUE;
+                    }
+                    // Bấm No ở UAC: bỏ tuỳ chọn để lần sau không hỏi lại khi khởi động.
+                    g_config.runAsAdmin = false;
+                    ConfigManager::SaveConfig(g_config);
+                    SendDlgItemMessageW(hDlg, IDC_CHK_RUN_AS_ADMIN, BM_SETCHECK, BST_UNCHECKED, 0);
+                } else if (IsAutoStart()) {
+                    SetAutoStart(true); // đổi giữa khoá Run và tác vụ admin
+                }
+            }
         }
         else if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL) {
             DestroyWindow(hDlg);
@@ -367,7 +394,70 @@ HICON CreateTrayIcon(const wchar_t* letter, COLORREF textColor) {
     return hIcon;
 }
 
-bool IsAutoStart() {
+bool IsElevated() {
+    HANDLE token = nullptr;
+    TOKEN_ELEVATION elevation = { 0 };
+    DWORD size = 0;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return false;
+    GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &size);
+    CloseHandle(token);
+    return elevation.TokenIsElevated != 0;
+}
+
+// Chạy schtasks.exe ẩn, trả về mã thoát (0 = thành công).
+DWORD RunSchtasks(std::wstring args) {
+    std::wstring cmd = L"schtasks.exe " + args;
+    STARTUPINFOW si = { sizeof(si) };
+    PROCESS_INFORMATION pi = { 0 };
+    if (!CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return (DWORD)-1;
+    WaitForSingleObject(pi.hProcess, 15000);
+    DWORD code = (DWORD)-1;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return code;
+}
+
+// Tác vụ "Zonkey" trong Task Scheduler: cách duy nhất để tự khởi động với quyền admin mà không hỏi UAC.
+bool HasAdminTask() { return RunSchtasks(L"/Query /TN Zonkey") == 0; }
+
+// Tạo (hoặc ghi đè) tác vụ chạy Zonkey quyền cao nhất khi người dùng này đăng nhập. Cần đang chạy quyền admin.
+// Dùng XML vì mặc định của schtasks /Create dừng tác vụ sau 72 giờ và không chạy khi dùng pin.
+bool CreateAdminTask() {
+    wchar_t exePath[MAX_PATH], domain[128] = { 0 }, user[128] = { 0 }, tempDir[MAX_PATH], xmlPath[MAX_PATH];
+    GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+    GetEnvironmentVariableW(L"USERDOMAIN", domain, 128);
+    GetEnvironmentVariableW(L"USERNAME", user, 128);
+    std::wstring account = std::wstring(domain) + L"\\" + user;
+    std::wstring exe;
+    for (const wchar_t* p = exePath; *p; ++p) {
+        if (*p == L'&') exe += L"&amp;"; else if (*p == L'<') exe += L"&lt;"; else if (*p == L'>') exe += L"&gt;"; else exe += *p;
+    }
+    std::wstring xml =
+        L"\xFEFF<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n"
+        L"<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n"
+        L"  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + account + L"</UserId></LogonTrigger></Triggers>\r\n"
+        L"  <Principals><Principal id=\"Author\"><UserId>" + account + L"</UserId><LogonType>InteractiveToken</LogonType>"
+        L"<RunLevel>HighestAvailable</RunLevel></Principal></Principals>\r\n"
+        L"  <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>"
+        L"<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>"
+        L"<ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>4</Priority></Settings>\r\n"
+        L"  <Actions Context=\"Author\"><Exec><Command>" + exe + L"</Command></Exec></Actions>\r\n"
+        L"</Task>\r\n";
+    GetTempPathW(MAX_PATH, tempDir);
+    lstrcpyW(xmlPath, tempDir);
+    lstrcatW(xmlPath, L"zonkey-task.xml");
+    HANDLE f = CreateFileW(xmlPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    DWORD written = 0;
+    WriteFile(f, xml.c_str(), (DWORD)(xml.size() * sizeof(wchar_t)), &written, nullptr);
+    CloseHandle(f);
+    bool ok = RunSchtasks(L"/Create /TN Zonkey /XML \"" + std::wstring(xmlPath) + L"\" /F") == 0;
+    DeleteFileW(xmlPath);
+    return ok;
+}
+
+bool HasRunKey() {
     HKEY hKey;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
         DWORD type;
@@ -380,11 +470,18 @@ bool IsAutoStart() {
     return false;
 }
 
-void ToggleAutoStart() {
-    bool on = !IsAutoStart();
+bool IsAutoStart() { return HasRunKey() || HasAdminTask(); }
+
+// Bật/tắt tự khởi động. "Luôn chạy quyền admin" (và đang có quyền admin): dùng tác vụ Task Scheduler;
+// còn lại: khoá Run như cũ. Chỉ để lại một trong hai, tránh mở Zonkey hai lần khi đăng nhập.
+void SetAutoStart(bool on) {
+    bool viaTask = on && g_config.runAsAdmin && IsElevated() && CreateAdminTask();
+    bool taskLeft = false;
+    if (!viaTask && HasAdminTask()) taskLeft = RunSchtasks(L"/Delete /TN Zonkey /F") != 0; // xoá cần quyền admin
+    bool useRunKey = on && !viaTask && !taskLeft;
     HKEY hKey;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_WRITE, &hKey) == ERROR_SUCCESS) {
-        if (on) {
+        if (useRunKey) {
             wchar_t exePath[MAX_PATH];
             GetModuleFileNameW(nullptr, exePath, MAX_PATH);
             RegSetValueExW(hKey, L"Zonkey", 0, REG_SZ, (const BYTE*)exePath, (DWORD)(lstrlenW(exePath) + 1) * sizeof(wchar_t));
@@ -395,21 +492,37 @@ void ToggleAutoStart() {
     }
 }
 
-// Tự khởi động trỏ đúng file đang chạy. Registry lưu đường dẫn lúc bật tính năng; chép bản mới sang
-// thư mục khác (hay từng bật khi chạy bản build thử) thì Windows vẫn mở bản cũ ở đường dẫn cũ.
+void ToggleAutoStart() { SetAutoStart(!IsAutoStart()); }
+
+// Tự khởi động trỏ đúng file đang chạy và đúng cách (khoá Run hay tác vụ admin). Registry lưu đường dẫn lúc bật
+// tính năng; chép bản mới sang thư mục khác (hay từng bật khi chạy bản build thử) thì Windows vẫn mở bản cũ.
 void SyncAutoStartPath() {
-    HKEY hKey;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_READ | KEY_WRITE, &hKey) != ERROR_SUCCESS) return;
-    wchar_t saved[MAX_PATH + 2] = { 0 };
-    DWORD size = sizeof(saved) - sizeof(wchar_t), type = 0;
-    if (RegQueryValueExW(hKey, L"Zonkey", nullptr, &type, (BYTE*)saved, &size) == ERROR_SUCCESS) {
-        wchar_t exePath[MAX_PATH];
-        GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-        if (lstrcmpiW(saved, exePath) != 0) {
-            RegSetValueExW(hKey, L"Zonkey", 0, REG_SZ, (const BYTE*)exePath, (DWORD)(lstrlenW(exePath) + 1) * sizeof(wchar_t));
-        }
+    if (IsAutoStart()) SetAutoStart(true);
+}
+
+// Mở lại Zonkey quyền admin (hiện hộp thoại UAC). Thành công: tiến trình này phải thoát ngay.
+bool RestartAsAdmin(HWND hWnd) {
+    if (g_hMutex) {
+        ReleaseMutex(g_hMutex);
+        CloseHandle(g_hMutex);
+        g_hMutex = nullptr;
     }
-    RegCloseKey(hKey);
+    wchar_t exePath[MAX_PATH];
+    GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+    SHELLEXECUTEINFOW sei = { sizeof(sei) };
+    sei.hwnd = hWnd;
+    sei.lpVerb = L"runas";
+    sei.lpFile = exePath;
+    sei.nShow = SW_SHOWNORMAL;
+    if (ShellExecuteExW(&sei)) return true;
+    // Người dùng bấm No ở UAC: giữ lại khoá chạy một bản.
+    wchar_t mutexName[256];
+    wchar_t userName[256];
+    DWORD userNameLen = 256;
+    GetUserNameW(userName, &userNameLen);
+    wsprintfW(mutexName, L"Global\\Zonkey_%s", userName);
+    g_hMutex = CreateMutexW(nullptr, TRUE, mutexName);
+    return false;
 }
 
 void UpdateTrayIcon(bool isAdd) {
@@ -592,32 +705,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
             break;
         case IDM_AUTOSTART: ToggleAutoStart(); break;
         case IDM_RESTART_ADMIN:
-            {
-                if (g_hMutex) {
-                    ReleaseMutex(g_hMutex);
-                    CloseHandle(g_hMutex);
-                    g_hMutex = nullptr;
-                }
-
-                wchar_t exePath[MAX_PATH];
-                GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-                SHELLEXECUTEINFOW sei = { sizeof(sei) };
-                sei.hwnd = hWnd;
-                sei.lpVerb = L"runas";
-                sei.lpFile = exePath;
-                sei.nShow = SW_SHOWNORMAL;
-                
-                if (ShellExecuteExW(&sei)) {
-                    Shell_NotifyIconW(NIM_DELETE, &g_nid);
-                    PostQuitMessage(0);
-                } else {
-                    wchar_t mutexName[256];
-                    wchar_t userName[256];
-                    DWORD userNameLen = 256;
-                    GetUserNameW(userName, &userNameLen);
-                    wsprintfW(mutexName, L"Global\\Zonkey_%s", userName);
-                    g_hMutex = CreateMutexW(nullptr, TRUE, mutexName);
-                }
+            if (RestartAsAdmin(hWnd)) {
+                Shell_NotifyIconW(NIM_DELETE, &g_nid);
+                PostQuitMessage(0);
             }
             break;
         case IDM_EXIT:
@@ -826,6 +916,10 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
         return 0;
     }
 
+    // Đọc cấu hình sớm: "Luôn chạy quyền admin" cần biết trước khi làm gì khác, tự khởi động cũng dựa vào nó.
+    g_config = ConfigManager::LoadConfig();
+    if (g_config.runAsAdmin && !IsElevated() && RestartAsAdmin(nullptr)) return 0;
+
     // Nâng priority
     SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
@@ -873,8 +967,6 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     // khoá registry SOFTWARE\Zonkey chưa tồn tại).
     Shortcut::CreateOnDesktopOnce();
 
-    // Load Config and Macro
-    g_config = ConfigManager::LoadConfig();
     g_engine.allowExtraInitials = g_config.extraInitials;
 
     // Bắt đầu Hooks

@@ -7,10 +7,14 @@ on:
 
 permissions:
   contents: write
+  actions: read   # SignPath đọc artifact chưa ký từ lần chạy này
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    env:
+      # Ký số qua SignPath khi đã có secret SIGNPATH_API_TOKEN và biến SIGNPATH_ORGANIZATION_ID; chưa có thì bản phát hành vẫn ra, chỉ chưa ký.
+      SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -22,6 +26,36 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Upload unsigned zonkey.exe for signing
+        id: upload-unsigned
+        if: env.SIGNPATH_ENABLED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zonkey-unsigned
+          path: build/Release/zonkey.exe
+          if-no-files-found: error
+
+      - name: Sign zonkey.exe (SignPath)
+        if: env.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: zonkey
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+
+      - name: Use signed zonkey.exe
+        if: env.SIGNPATH_ENABLED == 'true'
+        run: |
+          Copy-Item signed/zonkey.exe build/Release/zonkey.exe -Force
+          $sig = Get-AuthenticodeSignature build/Release/zonkey.exe
+          "Signature: $($sig.Status) - $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { throw "zonkey.exe is not validly signed" }
 
       - name: Package zonkey.zip (one folder with the app; the IT word list is built into zonkey.exe)
         run: |

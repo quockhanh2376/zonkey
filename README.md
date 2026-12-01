@@ -27,5 +27,7 @@ Chuyển sang máy mới: chép zonkey.dat (phím tắt, gõ tắt, ứng dụng
 
 Build: cmake -S . -B build -G "Visual Studio 17 2022" -A x64, rồi cmake --build build --config Release --target zonkey. Chạy test: ctest --test-dir build -C Release.
 
+Ký số: khi SignPath duyệt xong, zonkey.exe trên trang Releases sẽ được ký số ngay trong GitHub Actions (xem tên người ký ở Properties > Digital Signatures). Free code signing provided by SignPath.io, certificate by SignPath Foundation. Chi tiết: CODE_SIGNING_POLICY.md.
+
 Phạm vi
 Zonkey hiện chỉ chạy trên Windows 11. Mã nguồn các nền tảng khác sẽ được phát triển và bổ sung từ điển gõ kỹ thuật trong các bản cập nhật sau.

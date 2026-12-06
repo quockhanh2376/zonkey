@@ -8,6 +8,7 @@ namespace Cay {
         Unknown = 0,
         Backspace, Escape, Enter, Tab, Space,
         Left, Right, Up, Down, Home, End, PageUp, PageDown, Delete,
+        Shift,   // Shift, Caps Lock: engine bỏ qua, không cắt từ (DevOps, useState)
         KeyA = 'A', KeyB = 'B', KeyC = 'C', KeyD = 'D', KeyE = 'E',
         KeyF = 'F', KeyG = 'G', KeyH = 'H', KeyI = 'I', KeyJ = 'J',
         KeyK = 'K', KeyL = 'L', KeyM = 'M', KeyN = 'N', KeyO = 'O',

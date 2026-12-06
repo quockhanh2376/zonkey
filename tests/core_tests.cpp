@@ -59,6 +59,7 @@ static std::wstring Type(Cay::TelexEngine& eng, const char* keys) {
         if (c == ' ') e.keyCode = Cay::KeyCode::Space;
         else if (c == '\b') e.keyCode = Cay::KeyCode::Backspace;
         else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) e.keyCode = (Cay::KeyCode)(c & ~0x20);
+        else if (c == '\x01') e.keyCode = Cay::KeyCode::Shift;
         else e.keyCode = Cay::KeyCode::Unknown;
         eng.OnKeyDown(e);
         if (!e.handled && c != '\x01') {
@@ -276,6 +277,9 @@ static void TestImpossibleSyllable() {
 }
 
 static void TestPreviousWord() {
+    { Cay::TelexEngine d; WireApp(d);                              // Shift giữa từ không cắt từ
+      CHECK_EQ(Type(d, "Dev\x01Ops "), L"DevOps ");
+      CHECK_EQ(Type(d, "use\x01State "), L"useState "); }
     Cay::TelexEngine e; WireApp(e);
     CHECK_EQ(Type(e, "tuooir teen "), L"tuổi teen ");                // cặp "tuổi teen" trong từ điển
     CHECK_EQ(Type(e, "teen tuooir "), L"tên tuổi ");                 // chỉ xét chữ đứng trước

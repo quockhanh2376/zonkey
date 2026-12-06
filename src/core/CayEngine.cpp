@@ -1470,15 +1470,16 @@ void TelexEngine::EndWordAtPunctuation(bool apostrophe) {
 }
 
 void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
+    // Shift giữa từ (DevOps) hay giữa hai từ (It Is) không làm gì: từ đang gõ và chữ đứng trước giữ nguyên.
+    if (e.keyCode == Cay::KeyCode::Shift) return;
+
     // Hoàn tác tự sửa chỉ có hiệu lực với Backspace gõ ngay sau đó.
     if (e.keyCode != Cay::KeyCode::Backspace) _undoEraseLen = 0;
 
-    // Chữ đứng trước chỉ còn hiệu lực qua chữ cái, đúng một dấu cách và phím không ra ký tự (Shift).
+    // Chữ đứng trước chỉ còn hiệu lực qua chữ cái và đúng một dấu cách.
     _ctxTextLen = _prevTextLen;
     _ctxRawLen = _prevRawLen;
-    bool letterKey = e.keyCode >= Cay::KeyCode::KeyA && e.keyCode <= Cay::KeyCode::KeyZ;
-    bool modifierKey = e.keyCode == Cay::KeyCode::Unknown && e.character == 0 && !e.boundary;
-    if (!letterKey && !modifierKey) _prevTextLen = _prevRawLen = 0;
+    if (e.keyCode < Cay::KeyCode::KeyA || e.keyCode > Cay::KeyCode::KeyZ) _prevTextLen = _prevRawLen = 0;
 
     // 0. Reset state on Navigation or Control keys to prevent buffer desync
     if (e.keyCode == Cay::KeyCode::Escape ||
@@ -1696,7 +1697,6 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
     if (vk < Cay::KeyCode::KeyA || vk > Cay::KeyCode::KeyZ) {
         if (e.character == 0) {
             if (e.boundary) EndWordAtPunctuation(e.boundary == 2);
-            else if (modifierKey && _bufferCount == 0) { /* Shift giữa hai từ: giữ chữ đứng trước */ }
             else ResetFull();
             return;
         }

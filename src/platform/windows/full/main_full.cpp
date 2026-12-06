@@ -741,6 +741,7 @@ Cay::KeyCode MapVKToKeyCode(DWORD vk) {
         case VK_PRIOR: return Cay::KeyCode::PageUp;
         case VK_NEXT: return Cay::KeyCode::PageDown;
         case VK_DELETE: return Cay::KeyCode::Delete;
+        case VK_SHIFT: case VK_LSHIFT: case VK_RSHIFT: case VK_CAPITAL: return Cay::KeyCode::Shift;
         default: return Cay::KeyCode::Unknown;
     }
 }

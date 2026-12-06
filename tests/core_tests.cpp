@@ -305,6 +305,14 @@ static void TestPreviousWord() {
     CHECK_EQ(Type(e, "hoj teen "), L"họ tên ");
 }
 
+static void TestUppercaseHook() {
+    Cay::TelexEngine e; WireApp(e);
+    // Chữ hoa có dấu thanh rồi gõ w: trước đây cả chữ biến mất (ASW ra rỗng)
+    CHECK_EQ(Type(e, "ASW Asw OSW USW "), L"Ắ Ắ Ớ Ứ ");
+    CHECK_EQ(Type(e, "TRUOWNGF DDUWOWCJ Muwowfi "), L"TRƯỜNG ĐƯỢC Mười ");
+    CHECK_EQ(Type(e, "HUWOWSNG huwowsng "), L"HƯỚNG hướng ");
+}
+
 static void TestMeaningless() {
     Cay::TelexEngine e; WireApp(e);
     CHECK_EQ(Type(e, "ops ex isn or "), L"ops ex isn or ");             // óp ẽ ín ỏ: chữ Việt vô nghĩa
@@ -338,6 +346,7 @@ int main(int argc, char** argv) {
     TestDoubleToneEscape();
     TestImpossibleSyllable();
     TestPreviousWord();
+    TestUppercaseHook();
     TestMeaningless();
     // TestUserDictionary đổi từ điển nên chạy cuối
     TestUserDictionary();

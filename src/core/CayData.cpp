@@ -223,8 +223,24 @@ wchar_t CayData::GetToneMark(wchar_t base, int toneIndex) {
     case L'\u1EF3': case L'\u00FD': case L'\u1EF7': case L'\u1EF9': case L'\u1EF5':
         return s_toneY[toneIndex];
 
-    default:
-        return 0;
+    default: {
+        // Chữ hoa (Ă khi gõ ASW, Ơ khi gõ OSW): tính trên chữ thường rồi viết hoa lại.
+        // Trước đây trả về 0 và chữ đang gõ biến mất.
+        wchar_t lo = base;
+        if (base >= L'A' && base <= L'Z') lo = base + 32;
+        else if (base >= 0x00C0 && base <= 0x00DD && base != 0x00D7) lo = base + 0x20;
+        else if (base == 0x01AF) lo = 0x01B0;                                        // Ư
+        else if (base >= 0x0102 && base <= 0x01A0 && base % 2 == 0) lo = base + 1;   // Ă, Ĩ, Ũ, Ơ
+        else if (base >= 0x1EA0 && base <= 0x1EF8 && base % 2 == 0) lo = base + 1;   // Ạ..Ỹ
+        if (lo == base) return 0;
+        wchar_t r = GetToneMark(lo, toneIndex);
+        if (r == 0) return 0;
+        if (r >= L'a' && r <= L'z') return r - 32;
+        if (r >= 0x00E0 && r <= 0x00FD) return r - 0x20;
+        if (r == 0x01B0) return 0x01AF;
+        if (r >= 0x0103 && r <= 0x01A1) return r - 1;
+        return r - 1;                                                                // 0x1EA1..0x1EF9
+    }
     }
 }
 

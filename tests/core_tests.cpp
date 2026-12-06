@@ -69,6 +69,18 @@ static std::wstring Type(Cay::TelexEngine& eng, const char* keys) {
     return g_screen;
 }
 
+// Màn hình sau từng phím (gõ lại từ đầu cho mỗi đoạn đầu), nối bằng |.
+static std::wstring TypeTrace(Cay::TelexEngine& eng, const char* keys) {
+    std::wstring out;
+    std::string prefix;
+    for (const char* p = keys; *p; ++p) {
+        prefix += *p;
+        if (!out.empty()) out += L'|';
+        out += Type(eng, prefix.c_str());
+    }
+    return out;
+}
+
 static std::wstring W(const char* ascii) { return std::wstring(ascii, ascii + strlen(ascii)); }
 
 static std::string ReadFile(const char* path) {
@@ -111,7 +123,7 @@ static void TestEnglish() {
     CHECK_EQ(Type(e, "meeting"), L"meetin");                 // Backspace xoá đúng một phím gốc
     CHECK_EQ(Type(e, "meetingg "), L"meeting ");
     CHECK_EQ(Type(e, "meetings "), L"meetings ");
-    CHECK_EQ(Type(e, "meetin"), L"mêtin");              // chưa là từ tiếng Anh: vẫn bỏ dấu
+    CHECK_EQ(Type(e, "meetin"), L"meetin");             // nguyên âm sau phụ âm cuối t: không thể là chữ Việt
     CHECK_EQ(Type(e, "barn"), L"bản");                    // chữ Việt hợp lệ không bị đổi
     CHECK_EQ(Type(e, "vieetj"), L"việt");
     CHECK_EQ(Type(e, "MEETING "), L"MEETING ");
@@ -233,6 +245,34 @@ static void TestCamelCase() {
     CHECK_EQ(Type(e, "TOOI DDI HOJC Tooi "), L"TÔI ĐI HỌC Tôi ");   // viết hoa cả từ hay chữ đầu vẫn là tiếng Việt
 }
 
+// Gõ hai lần cùng một phím dấu ở cuối từ là thoát ra tiếng Anh, bỏ phím gõ đôi.
+static void TestDoubleToneEscape() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "as is us or bar car "), L"á í ú ỏ bả cả ");                  // gõ một phím: chữ Việt
+    CHECK_EQ(Type(e, "ass iss uss orr barr carr "), L"as is us or bar car ");      // gõ đôi: tiếng Anh
+    CHECK_EQ(Type(e, "Ass "), L"As ");
+    CHECK_EQ(Type(e, "ass."), L"as.");
+    CHECK_EQ(Type(e, "beerr rooff deerr loopss "), L"beer roof deer loops ");      // trước đây bêr, rôf, dêr
+    // Từ tiếng Anh thật tận cùng ss/ff dùng nhiều hơn bản bỏ bớt một chữ: giữ nguyên
+    CHECK_EQ(Type(e, "pass boss mass moss miss less kiss staff stuff off "),
+             L"pass boss mass moss miss less kiss staff stuff off ");
+    CHECK_EQ(Type(e, "offer issue coffee assert assign "), L"offer issue coffee assert assign ");
+    CHECK_EQ(Type(e, "oss aff iff "), L"os af if ");                               // như cũ
+    CHECK_EQ(Type(e, "ass"), L"ass");                                              // chỉ đổi khi hết từ
+    CHECK_EQ(Type(e, "cvss vss mrr bss "), L"cvss vss mrr bss ");                  // viết tắt không nguyên âm: để nguyên
+}
+
+// Khi phím gõ không thể còn là chữ Việt (taskb), phần còn lại của từ không bị biến đổi nữa.
+static void TestImpossibleSyllable() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "tas "), L"tá ");
+    CHECK_EQ(TypeTrace(e, "taskbar"), L"t|ta|tá|task|taskb|taskba|taskbar");   // trước đây chớp "tấkb"
+    CHECK_EQ(Type(e, "taskbar desktop baskets "), L"taskbar desktop baskets ");
+    CHECK_EQ(Type(e, "garageband arkham doraemon "), L"garageband arkham doraemon ");   // không mất chữ
+    CHECK_EQ(Type(e, "ddoola ddag "), L"đôla đag ");          // dd đầu từ là ý gõ chữ Việt: giữ như cũ
+    CHECK_EQ(Type(e, "muaf tuongw nguyeenx thuowngf ddoongf "), L"mùa tương nguyễn thường đồng ");   // phím dấu, w gõ sau vẫn được
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) { printf("usage: zonkey-core-tests <zonkey-dict.txt> <english-words.txt>\n"); return 2; }
     std::string dict = ReadFile(argv[1]), words = ReadFile(argv[2]);
@@ -248,6 +288,8 @@ int main(int argc, char** argv) {
     TestSpellFix();
     TestExtraInitials();
     TestCamelCase();
+    TestDoubleToneEscape();
+    TestImpossibleSyllable();
     // TestUserDictionary đổi từ điển nên chạy cuối
     TestUserDictionary();
 

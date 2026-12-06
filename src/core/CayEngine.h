@@ -142,6 +142,10 @@ private:
     // Tự khôi phục từ tiếng Anh bị bỏ dấu nhầm về đúng phím đã gõ. Trả về true nếu đã khôi phục.
     bool ApplyAutoRestore();
 
+    // Gõ hai lần cùng một phím dấu ở cuối từ (ass, beerr): thoát ra từ tiếng Anh, bỏ phím gõ đôi.
+    // Chỉ chạy khi hết từ. Trả về true nếu đã áp dụng.
+    bool ApplyDoubleToneEscape();
+
     // Dấu câu kết thúc từ (ứng dụng không dịch ra ký tự, nên không đi qua nhánh "ký tự không phải chữ"):
     // chạy từ điển, tự khôi phục và (trừ dấu nháy đơn) tự sửa lỗi gõ cho từ vừa gõ, rồi commit từ đó.
     // Phím dấu câu không bị engine chặn: hệ điều hành tự gõ nó ngay sau chữ đã sửa.
@@ -157,6 +161,10 @@ private:
 
     // Có chữ hoa đứng sau chữ thường trong từ đang gõ (useState, iPhone): tiếng Việt không viết như vậy.
     bool HasCamelCase() const;
+
+    // Phím gõ không thể là một âm tiết tiếng Việt (taskb: sau nguyên âm chỉ có c, ch, m, n, ng, nh, p, t):
+    // từ đó tới hết từ là tiếng Anh. Phím dấu s f r x j z và w không tính.
+    bool IsImpossibleSyllable() const;
 
     // Reset internal state mà không gửi input nào.
     void ResetState();

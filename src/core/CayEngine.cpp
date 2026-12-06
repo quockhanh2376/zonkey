@@ -546,8 +546,36 @@ bool TelexEngine::HasCamelCase() const {
     return false;
 }
 
+bool TelexEngine::IsImpossibleSyllable() const {
+    if (inputMethod != InputMethod::Telex) return false;
+    // dd đầu từ (đôla, đag): tiếng Anh không có, người gõ đang gõ chữ Việt viết liền.
+    if (_bufferCount >= 2 && ToLowerViet(_buffer[0].raw) == L'd' && ToLowerViet(_buffer[1].raw) == L'd') return false;
+    bool seenVowel = false;
+    wchar_t fin0 = 0;
+    int finLen = 0;
+    for (int i = 0; i < _bufferCount; i++) {
+        wchar_t c = ToLowerViet(_buffer[i].raw);
+        if (c < L'a' || c > L'z') return false;
+        bool v = (c == L'a' || c == L'e' || c == L'i' || c == L'o' || c == L'u' || c == L'y');
+        if (!seenVowel) { seenVowel = v; continue; }
+        if (c == L's' || c == L'f' || c == L'r' || c == L'x' || c == L'j' || c == L'z' || c == L'w') continue;
+        if (v) { if (finLen > 0) return true; continue; }   // nguyên âm sau phụ âm cuối: đã sang âm tiết thứ hai
+        if (finLen == 0) {
+            if (c != L'c' && c != L'm' && c != L'n' && c != L'p' && c != L't') return true;
+            fin0 = c;
+        } else if (finLen == 1) {
+            if (!((fin0 == L'c' && c == L'h') || (fin0 == L'n' && (c == L'g' || c == L'h')))) return true;
+        } else {
+            return true;
+        }
+        finLen++;
+    }
+    return false;
+}
+
 bool TelexEngine::ShouldBypassWord() const {
     if (_bufferCount == 0) return false;
+    if (IsImpossibleSyllable()) return true;
 
     // Trích xuất các phím gốc đã gõ (chuyển về chữ thường để dễ check)
     wchar_t raw[16] = {0};
@@ -1203,11 +1231,47 @@ bool TelexEngine::ApplyToneMarks(int toneIndex) {
 // Âm tiết tiếng Việt hợp lệ luôn thắng: "air" -> "ải" được giữ nếu "ải" hợp lệ.
 // Chỉ áp dụng khi cả từ chỉ gồm chữ cái (không lẫn dấu câu, chữ số).
 // ---------------------------------------------------------------------------
+bool TelexEngine::ApplyDoubleToneEscape() {
+    if (!autoRestoreEnabled || !OnEnglishWord || inputMethod != InputMethod::Telex || _bufferCount < 3) return false;
+    int n = _bufferCount;
+    wchar_t raw[MAX_BUFFER];
+    for (int i = 0; i < n; i++) {
+        if (!IsAlpha(_buffer[i].raw)) return false;
+        raw[i] = ToLowerViet(_buffer[i].raw);
+    }
+    raw[n] = L'\0';
+    wchar_t last = raw[n - 1];
+    if (raw[n - 2] != last || CayData::GetToneIndex(last, inputMethod) <= 0) return false;   // s, f, r, x, j
+    // Phím dấu đầu tiên phải đã bỏ dấu lên một nguyên âm; viết tắt không nguyên âm (cvss, vss, mrr) để nguyên.
+    bool hasVowel = false;
+    for (int i = 0; i < n - 2 && !hasVowel; i++) hasVowel = CayData::IsVowel(raw[i]);
+    if (!hasVowel) return false;
+
+    // Từ ngắn dùng nhiều hơn hẳn bản gõ đôi (as/ass, is/iss...): gõ đôi luôn là thoát.
+    static const wchar_t* const kEscapeWins[] = { L"as", L"is", L"us", L"or", L"bar", L"car" };
+    bool wins = false;
+    for (const wchar_t* w : kEscapeWins) {
+        int k = CayStrLen(w);
+        if (k != n - 1) continue;
+        bool same = true;
+        for (int i = 0; i < k && same; i++) same = (raw[i] == w[i]);
+        if (same) { wins = true; break; }
+    }
+    if (!wins) {
+        if (OnEnglishWord(raw, n)) return false;       // pass, boss, mass, off: từ thật, để nguyên
+        if (!OnEnglishWord(raw, n - 1)) return false;  // bỏ phím gõ đôi cũng không ra từ tiếng Anh
+    }
+    _bufferCount--;   // bỏ phím gõ đôi, giữ hoa thường như đã gõ
+    FallbackToRaw();
+    return true;
+}
+
 bool TelexEngine::ApplyAutoRestore() {
     if (!autoRestoreEnabled) return false;
 
-    // camelCase: dấu hay chữ bị nuốt trước chữ hoa (us -> ú trong useState) đều trả về đúng phím gõ.
-    if (HasCamelCase()) {
+    // camelCase, hoặc phím gõ không thể là chữ Việt (mormont, garageband): dấu hay chữ bị nuốt trước đó
+    // (us -> ú trong useState, r -> dấu hỏi trong mormont) đều trả về đúng phím gõ.
+    if (HasCamelCase() || IsImpossibleSyllable()) {
         bool changed = (_textLen != _bufferCount);
         for (int i = 0; i < _bufferCount; i++) {
             if (!IsAlpha(_buffer[i].raw)) return false;
@@ -1335,7 +1399,7 @@ void TelexEngine::EndWordAtPunctuation(bool apostrophe) {
     if (_bufferCount == 0) { ResetFull(); return; }
 
     if (ApplyDictionary()) { CommitWord(); return; }
-    ApplyAutoRestore();
+    if (!ApplyDoubleToneEscape()) ApplyAutoRestore();
 
     if (apostrophe) {
         // Dấu nháy đơn có thể nằm giữa từ: không tự sửa lỗi gõ (couldn't không thành could't), nhưng
@@ -1558,7 +1622,7 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
             }
 
             // --- TỰ KHÔI PHỤC TỪ TIẾNG ANH (sau từ điển gõ kỹ thuật, trước tự sửa lỗi gõ) ---
-            ApplyAutoRestore();
+            if (!ApplyDoubleToneEscape()) ApplyAutoRestore();
             // --- TỰ SỬA LỖI GÕ TIẾNG ANH (hoàn tác bằng Backspace chỉ sau dấu cách) ---
             ApplySpellFix(vk == Cay::KeyCode::Space);
             CommitWord();
@@ -1608,7 +1672,7 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
             if (ApplyDictionary()) {
                 CommitWord();
             } else {
-                ApplyAutoRestore();
+                if (!ApplyDoubleToneEscape()) ApplyAutoRestore();
                 if (ApplySpellFix(false)) CommitWord();
             }
         }

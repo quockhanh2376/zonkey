@@ -156,7 +156,7 @@ static void TestEnglish() {
     CHECK_EQ(Type(e, "taskview bootcamp workgroup favourite entra intune spooler caffeinate touchid faceid lusrmgr "),
              L"taskview bootcamp workgroup favourite entra intune spooler caffeinate touchid faceid lusrmgr ");
     CHECK_EQ(Type(e, "desktop finder spotlight "), L"desktop finder spotlight ");
-    CHECK_EQ(Type(e, "teens teen "), L"teens tên ");   // tến vô nghĩa: teens luôn tiếng Anh; teen vẫn ra tên
+    CHECK_EQ(Type(e, "teens lisa teen "), L"teens lisa tên ");   // tến, lía vô nghĩa: luôn tiếng Anh; teen vẫn ra tên
     const char* contractions[] = { "couldn't", "wouldn't", "shouldn't", "doesn't", "hasn't", "wasn't", "isn't",
                                    "aren't", "didn't", "don't", "can't", "it's", "that's", "let's", "where's" };
     for (const char* w : contractions) {

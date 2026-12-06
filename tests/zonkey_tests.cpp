@@ -215,6 +215,7 @@ static void TestBundledFile(const wchar_t* path) {
 
     Cay::TelexEngine e;
     e.OnDictLookup = TechDictionary::Contains;
+    e.OnContextLookup = TechDictionary::ContainsPair;
     CHECK_EQ(Type(e, "hoom qua tooi mowis download 1 app tuwf google "),
              L"hôm qua tôi mới download 1 app từ google ");
     CHECK_EQ(Type(e, "tieesng vieetj "), L"tiếng việt ");
@@ -228,6 +229,9 @@ static void TestBundledFile(const wchar_t* path) {
         std::string w(line);
         while (!w.empty() && (w.back() == '\n' || w.back() == '\r' || w.back() == ' ')) w.pop_back();
         if (w.empty() || w[0] == '#' || (unsigned char)w[0] == 0xEF) continue;
+        bool ascii = true;                                   // cặp chữ có dấu (tuổi teen) không gõ thẳng được
+        for (unsigned char c : w) if (c >= 0x80) ascii = false;
+        if (!ascii) continue;
         std::string keys = w + " ";
         CHECK_EQ(Type(e, keys.c_str()), std::wstring(keys.begin(), keys.end()));
     }

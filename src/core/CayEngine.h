@@ -60,6 +60,12 @@ public:
     typedef bool (*EnglishWordFunc)(const wchar_t* lowerWord, int len);
     EnglishWordFunc OnEnglishWord = nullptr;
 
+    // Cặp chữ trong từ điển ("tuổi teen", "have been"): `prev` là chữ đứng trước (chữ thường, có dấu
+    // như đã hiện, hoặc phím đã gõ), `word` là phím gõ của từ vừa xong (chữ thường a-z). Trả về true
+    // thì từ vừa xong giữ nguyên phím đã gõ. Chỉ xét khi hai từ cách nhau đúng một dấu cách.
+    typedef bool (*ContextLookupFunc)(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen);
+    ContextLookupFunc OnContextLookup = nullptr;
+
     InjectTextFunc OnInjectText = nullptr;
 
     bool autoRestoreEnabled = true;
@@ -95,7 +101,21 @@ private:
     int     _savedToneIndex;
     bool    _canRestore;
 
+    // Chữ đứng trước (chữ thường) như đã hiện và phím đã gõ, nhớ khi từ kết thúc bằng dấu cách.
+    // Độ dài 0 = không có. _ctx*Len: độ dài lúc nhận phím hiện tại (trước khi bị xoá).
+    wchar_t _prevText[MAX_BUFFER];
+    int     _prevTextLen;
+    wchar_t _prevRaw[MAX_BUFFER];
+    int     _prevRawLen;
+    int     _ctxTextLen, _ctxRawLen;
+
     void SaveState();
+
+    // Từ vừa xong cùng chữ đứng trước là một cặp trong từ điển (OnContextLookup): trả về phím đã gõ.
+    bool ApplyContext();
+
+    // Nhớ từ vừa xong làm chữ đứng trước cho từ sau (gọi trước CommitWord, khi kết thúc bằng dấu cách).
+    void RememberPrevWord();
 
     // -----------------------------------------------------------------------
     // Các bước transform chính – tất cả mutate _text[] in place.

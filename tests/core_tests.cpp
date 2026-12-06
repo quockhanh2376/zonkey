@@ -53,7 +53,7 @@ static std::wstring Type(Cay::TelexEngine& eng, const char* keys) {
     for (const char* p = keys; *p; ++p) {
         char c = *p;
         Cay::KeyEvent e;
-        e.character = (c == '\b') ? 0 : (wchar_t)c;
+        e.character = (c == '\b' || c == '\x01') ? 0 : (wchar_t)c;   // \x01 = phím Shift
         if (c == '\'') { e.character = 0; e.boundary = 2; }
         else if (c && strchr(".,;:!?()[]{}<>\"/\\|-_=+`~@#$%^&*", c)) { e.character = 0; e.boundary = 1; }
         if (c == ' ') e.keyCode = Cay::KeyCode::Space;
@@ -61,7 +61,7 @@ static std::wstring Type(Cay::TelexEngine& eng, const char* keys) {
         else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) e.keyCode = (Cay::KeyCode)(c & ~0x20);
         else e.keyCode = Cay::KeyCode::Unknown;
         eng.OnKeyDown(e);
-        if (!e.handled) {
+        if (!e.handled && c != '\x01') {
             if (c == '\b') { if (!g_screen.empty()) g_screen.pop_back(); }
             else g_screen.push_back((wchar_t)c);
         }
@@ -94,6 +94,7 @@ static void WireApp(Cay::TelexEngine& e) {            // giống cách app nối
     e.OnDictLookup = TechDictionary::Contains;
     e.OnSpellFix = SpellFix::Lookup;
     e.OnEnglishWord = SpellFix::IsWordLookup;
+    e.OnContextLookup = TechDictionary::ContainsPair;
 }
 
 static void TestData() {
@@ -274,6 +275,31 @@ static void TestImpossibleSyllable() {
     CHECK_EQ(Type(e, "muaf tuongw nguyeenx thuowngf ddoongf "), L"mùa tương nguyễn thường đồng ");   // phím dấu, w gõ sau vẫn được
 }
 
+static void TestPreviousWord() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "tuooir teen "), L"tuổi teen ");                // cặp "tuổi teen" trong từ điển
+    CHECK_EQ(Type(e, "teen tuooir "), L"tên tuổi ");                 // chỉ xét chữ đứng trước
+    CHECK_EQ(Type(e, "hoj teen "), L"họ tên ");
+    CHECK_EQ(Type(e, "have been been "), L"have been bên ");         // chữ trước của been thứ hai là been
+    CHECK_EQ(Type(e, "it is this is "), L"it is this is ");
+    TechDictionary::ApplyUserText("baf teen\n");
+    CHECK_EQ(Type(e, "baf teen "), L"bà teen ");                     // khớp cả phím đã gõ của chữ trước
+    TechDictionary::ApplyUserText("- baf teen\n");
+    CHECK_EQ(Type(e, "It \x01Is "), L"It Is ");                      // chữ hoa, Shift giữa hai từ
+    CHECK_EQ(Type(e, "has been had been "), L"has been had been ");
+    CHECK_EQ(Type(e, "been nayf been kia veef been been aays been anh "), L"bên này bên kia về bên bên ấy bên anh ");
+    CHECK_EQ(Type(e, "as soon as "), L"á soon as ");                // chữ đã gõ không bị sửa ngược
+    CHECK_EQ(Type(e, "is "), L"í ");
+    CHECK_EQ(Type(e, "such as."), L"such as.");                      // từ thứ hai kết thúc bằng dấu câu
+    CHECK_EQ(Type(e, "it  is "), L"it  í ");                         // hai dấu cách: mất ngữ cảnh
+    CHECK_EQ(Type(e, "it, is "), L"it, í ");                         // dấu câu: mất ngữ cảnh
+    CHECK_EQ(Type(e, "tuooir x\bteen "), L"tuổi tên ");               // Backspace: mất ngữ cảnh
+    TechDictionary::ApplyUserText("- tuổi teen\nHọ teen\n");
+    CHECK_EQ(Type(e, "tuooir teen hoj teen "), L"tuổi tên họ teen "); // người dùng bỏ/thêm cặp
+    TechDictionary::ApplyUserText("tuổi teen\n- họ teen\n");
+    CHECK_EQ(Type(e, "hoj teen "), L"họ tên ");
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) { printf("usage: zonkey-core-tests <zonkey-dict.txt> <english-words.txt>\n"); return 2; }
     std::string dict = ReadFile(argv[1]), words = ReadFile(argv[2]);
@@ -291,6 +317,7 @@ int main(int argc, char** argv) {
     TestCamelCase();
     TestDoubleToneEscape();
     TestImpossibleSyllable();
+    TestPreviousWord();
     // TestUserDictionary đổi từ điển nên chạy cuối
     TestUserDictionary();
 

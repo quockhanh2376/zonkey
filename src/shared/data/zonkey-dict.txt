@@ -1596,6 +1596,22 @@ workgroup
 lisa
 teens
 #
+# --- Cặp chữ (06/12/2026): từ sau là tiếng Anh khi đứng ngay sau chữ trước, cách đúng một dấu cách ---
+# Ghi "chữ_trước từ" (chữ trước được có dấu). Chỉ xét một chữ đứng trước: "tên tuổi", "bên này" vẫn là tiếng Việt.
+tuổi teen
+have been
+has been
+had been
+it is
+this is
+that is
+there is
+what is
+such as
+so as
+soon as
+well as
+#
 # --- Nhóm trùng cách gõ chuẩn của chữ Việt (xoá dòng nào để trả lại chữ Việt đó) ---
 air
 bangs

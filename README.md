@@ -9,6 +9,8 @@ Cài đặt: tải zonkey.zip ở trang Releases, giải nén ra một thư mụ
 
 Từ điển của bạn: chỉ có một file, zonkey-dict.txt cạnh zonkey.exe (Zonkey tự tạo ở lần chạy đầu; mở nhanh bằng menu khay "Mở từ điển"). Mỗi dòng một từ (chỉ chữ a-z) để thêm; ghi dấu trừ phía trước để bỏ một từ có sẵn, ví dụ -max. Dòng bắt đầu bằng # là ghi chú. Lưu lại rồi khởi động lại Zonkey. File này không bị ghi đè khi cập nhật.
 
+Cặp chữ (xét chữ đứng trước): một dòng có hai chữ cách nhau một dấu cách, ví dụ "tuổi teen" hay "have been", nghĩa là từ sau luôn là tiếng Anh khi gõ ngay sau chữ trước: tuooir teen → tuổi teen, have been → have been, nhưng teen tuooir → tên tuổi, been nayf → bên này. Chỉ xét một chữ đứng trước, hai từ phải cách nhau đúng một dấu cách (hai dấu cách, dấu câu, Enter, Backspace hay đổi cửa sổ là bỏ). Chữ đã gõ trước đó không bị sửa lại. Có sẵn: tuổi teen, have/has/had been, it/this/that/there/what is, such/so/soon/well as. Bỏ một cặp có sẵn bằng dòng "- tuổi teen".
+
 Từ tiếng Anh gõ ra chữ không thể là tiếng Việt (sure → sủe, need → nêd, affair → afair) được trả về đúng chữ đã gõ khi nhấn Space hoặc dấu câu, dựa trên danh sách từ tiếng Anh nhúng sẵn. Nếu chữ hiện ra là một âm tiết tiếng Việt thật (best → bét, this → thí, air → ải) Zonkey giữ tiếng Việt; muốn từ nào luôn là tiếng Anh thì thêm vào zonkey-dict.txt.
 
 Dấu câu (. , ; : ! ? ( ) " / - ...) cũng kết thúc từ như Space: từ điển, tự khôi phục và tự sửa lỗi gõ chạy trước khi dấu câu được gõ. Dấu nháy đơn (') là ngoại lệ vì có thể nằm trong từ: don't, couldn't, hasn't được giữ nguyên, không bị sửa thành could't.

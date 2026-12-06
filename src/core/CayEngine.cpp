@@ -53,6 +53,8 @@ TelexEngine::TelexEngine() {
     _canRestore = false;
     _undoTextLen = 0;
     _undoEraseLen = 0;
+    _prevTextLen = _prevRawLen = 0;
+    _ctxTextLen = _ctxRawLen = 0;
     ResetState();
 }
 
@@ -79,6 +81,7 @@ void TelexEngine::ResetFull() {
     ResetState();
     _canRestore = false;
     _undoEraseLen = 0;
+    _prevTextLen = _prevRawLen = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -1223,6 +1226,45 @@ bool TelexEngine::ApplyToneMarks(int toneIndex) {
 // OnKeyDown – main entry point
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
+// ApplyContext / RememberPrevWord – xem khai báo trong CayEngine.h.
+// ---------------------------------------------------------------------------
+static bool SameText(const wchar_t* a, int alen, const wchar_t* b, int blen) {
+    if (alen != blen) return false;
+    for (int i = 0; i < alen; i++) if (a[i] != b[i]) return false;
+    return true;
+}
+
+bool TelexEngine::ApplyContext() {
+    if (_ctxTextLen == 0 || !OnContextLookup || _bufferCount == 0) return false;
+    wchar_t raw[MAX_BUFFER];
+    bool same = (_textLen == _bufferCount);
+    for (int i = 0; i < _bufferCount; i++) {
+        if (!IsAlpha(_buffer[i].raw)) return false;
+        raw[i] = ToLowerViet(_buffer[i].raw);
+        if (same && ToLowerViet(_text[i]) != raw[i]) same = false;
+    }
+    raw[_bufferCount] = L'\0';
+    if (same) return false;
+    if (!OnContextLookup(_prevText, _ctxTextLen, raw, _bufferCount) &&
+        !(_ctxRawLen > 0 && OnContextLookup(_prevRaw, _ctxRawLen, raw, _bufferCount))) return false;
+    FallbackToRaw();
+    return true;
+}
+
+void TelexEngine::RememberPrevWord() {
+    _prevTextLen = _prevRawLen = 0;
+    for (int i = 0; i < _textLen; i++) _prevText[_prevTextLen++] = ToLowerViet(_text[i]);
+    _prevText[_prevTextLen] = L'\0';
+    bool alpha = true;
+    for (int i = 0; i < _bufferCount && alpha; i++) {
+        if (!IsAlpha(_buffer[i].raw)) alpha = false;
+        else _prevRaw[_prevRawLen++] = ToLowerViet(_buffer[i].raw);
+    }
+    if (!alpha || SameText(_prevRaw, _prevRawLen, _prevText, _prevTextLen)) _prevRawLen = 0;
+    _prevRaw[_prevRawLen] = L'\0';
+}
+
+// ---------------------------------------------------------------------------
 // ApplyAutoRestore – trả từ tiếng Anh bị bỏ dấu nhầm về đúng phím đã gõ (sure -> sủe -> sure).
 // Khôi phục khi kết quả KHÔNG thể là âm tiết tiếng Việt thật:
 //  - cách cũ: không khớp cấu trúc âm tiết và trông giống từ tiếng Anh (IsLikelyEnglishWord);
@@ -1399,7 +1441,7 @@ void TelexEngine::EndWordAtPunctuation(bool apostrophe) {
     if (_bufferCount == 0) { ResetFull(); return; }
 
     if (ApplyDictionary()) { CommitWord(); return; }
-    if (!ApplyDoubleToneEscape()) ApplyAutoRestore();
+    if (!ApplyContext() && !ApplyDoubleToneEscape()) ApplyAutoRestore();
 
     if (apostrophe) {
         // Dấu nháy đơn có thể nằm giữa từ: không tự sửa lỗi gõ (couldn't không thành could't), nhưng
@@ -1430,6 +1472,13 @@ void TelexEngine::EndWordAtPunctuation(bool apostrophe) {
 void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
     // Hoàn tác tự sửa chỉ có hiệu lực với Backspace gõ ngay sau đó.
     if (e.keyCode != Cay::KeyCode::Backspace) _undoEraseLen = 0;
+
+    // Chữ đứng trước chỉ còn hiệu lực qua chữ cái, đúng một dấu cách và phím không ra ký tự (Shift).
+    _ctxTextLen = _prevTextLen;
+    _ctxRawLen = _prevRawLen;
+    bool letterKey = e.keyCode >= Cay::KeyCode::KeyA && e.keyCode <= Cay::KeyCode::KeyZ;
+    bool modifierKey = e.keyCode == Cay::KeyCode::Unknown && e.character == 0 && !e.boundary;
+    if (!letterKey && !modifierKey) _prevTextLen = _prevRawLen = 0;
 
     // 0. Reset state on Navigation or Control keys to prevent buffer desync
     if (e.keyCode == Cay::KeyCode::Escape ||
@@ -1617,14 +1666,16 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
 
             // --- TỪ ĐIỂN GÕ KỸ THUẬT (sau macro, trước auto restore) ---
             if (ApplyDictionary()) {
+                if (vk == Cay::KeyCode::Space) RememberPrevWord();
                 CommitWord();
                 return;
             }
 
-            // --- TỰ KHÔI PHỤC TỪ TIẾNG ANH (sau từ điển gõ kỹ thuật, trước tự sửa lỗi gõ) ---
-            if (!ApplyDoubleToneEscape()) ApplyAutoRestore();
+            // --- CẶP CHỮ VỚI CHỮ ĐỨNG TRƯỚC, rồi TỰ KHÔI PHỤC TỪ TIẾNG ANH (trước tự sửa lỗi gõ) ---
+            if (!ApplyContext() && !ApplyDoubleToneEscape()) ApplyAutoRestore();
             // --- TỰ SỬA LỖI GÕ TIẾNG ANH (hoàn tác bằng Backspace chỉ sau dấu cách) ---
             ApplySpellFix(vk == Cay::KeyCode::Space);
+            if (vk == Cay::KeyCode::Space) RememberPrevWord();
             CommitWord();
         }
         else ResetFull();
@@ -1645,6 +1696,7 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
     if (vk < Cay::KeyCode::KeyA || vk > Cay::KeyCode::KeyZ) {
         if (e.character == 0) {
             if (e.boundary) EndWordAtPunctuation(e.boundary == 2);
+            else if (modifierKey && _bufferCount == 0) { /* Shift giữa hai từ: giữ chữ đứng trước */ }
             else ResetFull();
             return;
         }
@@ -1672,7 +1724,7 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
             if (ApplyDictionary()) {
                 CommitWord();
             } else {
-                if (!ApplyDoubleToneEscape()) ApplyAutoRestore();
+                if (!ApplyContext() && !ApplyDoubleToneEscape()) ApplyAutoRestore();
                 if (ApplySpellFix(false)) CommitWord();
             }
         }

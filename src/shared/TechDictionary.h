@@ -23,8 +23,15 @@ void LoadFromText(const std::string& utf8);
 // Áp dụng từ của người dùng lên danh sách hiện tại: "từ" để thêm, "-từ" để bỏ.
 void ApplyUserText(const std::string& utf8);
 
+// Gọi fn(L"chữ_trước từ", bỏ) cho mỗi dòng cặp chữ: "tuổi teen", "have been" (đúng một dấu cách,
+// chữ trước được có dấu, từ sau chỉ chữ a-z). "- tuổi teen" để bỏ một cặp có sẵn.
+void ForEachPair(const std::string& utf8, const std::function<void(const std::wstring&, bool)>& fn);
+
 // Khớp chữ ký Cay::TelexEngine::DictLookupFunc. `word` là chữ thường a-z.
 bool Contains(const wchar_t* word, int len);
+
+// Khớp chữ ký Cay::TelexEngine::ContextLookupFunc: cặp (chữ trước, từ) có trong từ điển không.
+bool ContainsPair(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen);
 
 int Count();
 

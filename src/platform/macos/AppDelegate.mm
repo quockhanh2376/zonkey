@@ -36,6 +36,7 @@ namespace CayIME {
         [alert runModal];
     }
     CayIME::g_engine.OnDictLookup = TechDictionary::Contains;
+    CayIME::g_engine.OnContextLookup = TechDictionary::ContainsPair;
     CayIME::g_engine.OnEnglishWord = SpellFix::IsWordLookup;
     [self applyOptions];
 

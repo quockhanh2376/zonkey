@@ -212,6 +212,15 @@ static void TestSpellFix() {
     CHECK_EQ(Type(e, "myVarr "), L"myVarr ");              // camelCase để nguyên
     CHECK_EQ(Type(e, "kubectl "), L"kubectl ");            // từ điển kỹ thuật thắng
     CHECK_EQ(Type(e, "trong theo thanh nhanh "), L"trong theo thanh nhanh ");
+    // Chính tả Anh–Anh không bị đổi sang Anh–Mỹ
+    CHECK_EQ(Type(e, "colour honour realise recognised organisation theatre kilometres "),
+             L"colour honour realise recognised organisation theatre kilometres ");
+    CHECK_EQ(Type(e, "travelled cancelled marvellous judgement learnt neighbourhood defence catalogue "),
+             L"travelled cancelled marvellous judgement learnt neighbourhood defence catalogue ");
+    // Văn nói bỏ g: comin không thành coin
+    CHECK_EQ(Type(e, "comin tryin sayin makin takin "), L"comin tryin sayin makin takin ");
+    CHECK_EQ(Type(e, "recieve untill "), L"receive until ");          // lỗi gõ thật vẫn sửa
+    CHECK(SpellFix::IsWord(L"colour") && !SpellFix::IsWord(L"colur"));
     e.OnSpellFix = nullptr;
     CHECK_EQ(Type(e, "conect "), L"conect ");
 }

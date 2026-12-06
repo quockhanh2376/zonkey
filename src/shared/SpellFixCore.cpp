@@ -2,6 +2,7 @@
 // LoadBundled() do từng nền tảng định nghĩa (đọc danh sách từ nhúng trong file chạy).
 #include "SpellFix.h"
 
+#include <cwchar>
 #include <unordered_map>
 
 namespace SpellFix {
@@ -34,8 +35,42 @@ void LoadFromText(const std::string& utf8) {
     }
 }
 
+static bool InList(const std::wstring& w) {
+    return g_words.find(w) != g_words.end();
+}
+
+static bool EndsWith(const std::wstring& w, const wchar_t* tail) {
+    size_t n = wcslen(tail);
+    return w.size() > n && w.compare(w.size() - n, n, tail) == 0;
+}
+
+// Danh sách từ chỉ có chính tả Mỹ: đổi chính tả Anh sang Mỹ theo quy tắc rồi tra lại
+// (colour -> color, realise -> realize, theatre -> theater, travelled -> traveled, learnt -> learned).
+// Cũng nhận văn nói bỏ g: comin -> coming.
+static bool IsVariantOfWord(const std::wstring& w) {
+    if (w.size() < 4) return false;
+    auto replaceAt = [&](size_t i, size_t len, const wchar_t* with) {
+        std::wstring t = w; t.replace(i, len, with); return InList(t);
+    };
+    for (size_t i = 1; i + 2 < w.size() + 1; i++) {
+        if (w.compare(i, 3, L"our") == 0 && replaceAt(i, 3, L"or")) return true;           // colour, behaviour
+        if (w.compare(i, 2, L"is") == 0 && i + 2 < w.size() &&
+            (w[i + 2] == L'e' || w[i + 2] == L'a' || w[i + 2] == L'i') && replaceAt(i, 2, L"iz")) return true;  // realise, organisation
+        if (w.compare(i, 2, L"ll") == 0 && i + 2 < w.size() && wcschr(L"aeiou", w[i - 1]) &&
+            (w[i + 2] == L'e' || w[i + 2] == L'i' || w[i + 2] == L'o') && replaceAt(i, 2, L"l")) return true;  // travelled, marvellous (untill vẫn được sửa)
+    }
+    if (EndsWith(w, L"tre") && replaceAt(w.size() - 3, 3, L"ter")) return true;          // theatre, metre
+    if (EndsWith(w, L"tres") && replaceAt(w.size() - 4, 4, L"ters")) return true;        // kilometres
+    if (EndsWith(w, L"ence") && replaceAt(w.size() - 4, 4, L"ense")) return true;        // defence, licence
+    if (EndsWith(w, L"ogue") && replaceAt(w.size() - 4, 4, L"og")) return true;          // catalogue
+    if (EndsWith(w, L"dgement") && replaceAt(w.size() - 5, 1, L"")) return true;         // judgement
+    if (EndsWith(w, L"t") && replaceAt(w.size() - 1, 1, L"ed")) return true;             // learnt, spelt
+    if (EndsWith(w, L"in") && InList(w + L"g")) return true;                             // comin, tryin
+    return false;
+}
+
 bool IsWord(const std::wstring& lowerWord) {
-    return g_words.find(lowerWord) != g_words.end();
+    return InList(lowerWord) || IsVariantOfWord(lowerWord);
 }
 
 // Gõ nhầm chữ a thành chữ b có hợp lý không: hai phím cạnh nhau trên bàn phím QWERTY (trượt tay),

@@ -31,7 +31,7 @@
 #define IDC_CHK_RUN_AS_ADMIN 1021
 
 // Phiên bản Zonkey: sửa ở đây mỗi lần phát hành (dùng cho Properties -> Details và cửa sổ cấu hình).
-#define ZONKEY_VERSION_NUM  1,0,34,0
-#define ZONKEY_VERSION_STR  "1.0.34"
+#define ZONKEY_VERSION_NUM  1,0,35,0
+#define ZONKEY_VERSION_STR  "1.0.35"
 
 #define IDC_STATIC          -1

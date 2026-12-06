@@ -1259,8 +1259,8 @@ bool TelexEngine::ApplyMeaningless() {
 bool TelexEngine::ApplyContext() {
     wchar_t raw[MAX_BUFFER];
     if (_ctxTextLen == 0 || !OnContextLookup || !RawIfChanged(raw)) return false;
-    if (!OnContextLookup(_prevText, _ctxTextLen, raw, _bufferCount) &&
-        !(_ctxRawLen > 0 && OnContextLookup(_prevRaw, _ctxRawLen, raw, _bufferCount))) return false;
+    if (!OnContextLookup(_prevText, _ctxTextLen, raw, _bufferCount, false) &&
+        !(_ctxRawLen > 0 && OnContextLookup(_prevRaw, _ctxRawLen, raw, _bufferCount, true))) return false;
     FallbackToRaw();
     return true;
 }

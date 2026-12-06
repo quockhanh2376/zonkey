@@ -84,7 +84,8 @@ void ForEachPair(const std::string& utf8, const std::function<void(const std::ws
     ForEachLine(utf8, [&](const std::string& line, bool remove) {
         size_t sp = line.find(' ');
         if (sp == std::string::npos || line.find(' ', sp + 1) != std::string::npos) return;
-        std::wstring prev = Utf8Word(line.substr(0, sp)), word = AsciiWord(line.substr(sp + 1));
+        std::string second = line.substr(sp + 1);
+        std::wstring prev = Utf8Word(line.substr(0, sp)), word = (second == "*") ? L"*" : AsciiWord(second);
         if (!prev.empty() && !word.empty()) fn(prev + L' ' + word, remove);
     });
 }
@@ -136,11 +137,16 @@ bool Contains(const wchar_t* word, int len) {
     return g_words.find(std::wstring(word, (size_t)len)) != g_words.end();
 }
 
-bool ContainsPair(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen) {
+bool ContainsPair(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen, bool prevIsKeys) {
     if (!prev || !word || prevLen <= 0 || wordLen <= 0 || g_pairs.empty()) return false;
     std::wstring key(prev, (size_t)prevLen);
     key += L' ';
+    size_t stem = key.size();
     key.append(word, (size_t)wordLen);
+    if (g_pairs.find(key) != g_pairs.end()) return true;
+    if (prevIsKeys) return false;  // "his" gõ ra "hí" (cười hí hí) không được kéo từ sau sang tiếng Anh
+    key.resize(stem);
+    key += L'*';
     return g_pairs.find(key) != g_pairs.end();
 }
 

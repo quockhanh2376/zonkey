@@ -61,6 +61,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist/zonkey | Out-Null
           Copy-Item build/Release/zonkey.exe dist/zonkey/
+          # File mẫu, tên khác zonkey-dict.txt nên giải nén đè không ghi đè từ điển của người dùng.
+          Copy-Item zonkey-dict.example.txt dist/zonkey/
           Compress-Archive -Path dist/zonkey -DestinationPath zonkey.zip
 
       - name: Write release notes with checksums
@@ -76,8 +78,12 @@ jobs:
             "- zonkey.zip: ``$zip``",
             "- zonkey.exe: ``$exe``",
             "",
-            "Kiểm tra: ``Get-FileHash zonkey.exe -Algorithm SHA256``"
-          ) | Out-File release-notes.md -Encoding utf8
+            "Kiểm tra: ``Get-FileHash zonkey.exe -Algorithm SHA256``",
+            "",
+            "## Từ điển của bạn: zonkey-dict.example.txt (có trong zonkey.zip)",
+            "",
+            '```text'
+          ) + (Get-Content zonkey-dict.example.txt -Encoding utf8) + @('```') | Out-File release-notes.md -Encoding utf8
           Get-Content release-notes.md
 
       - name: Publish to GitHub Releases

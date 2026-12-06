@@ -1,0 +1,13 @@
+# Zonkey - từ điển của bạn
+# Zonkey đã có sẵn hơn 1.000 từ IT bên trong. File này để bạn thêm hoặc bỏ bớt.
+# Thêm từ: mỗi dòng một từ (chỉ chữ a-z), ví dụ:  mycompany
+# Bỏ một từ có sẵn (để gõ lại từ tiếng Việt trùng phím): thêm dấu trừ, ví dụ:  -max
+# Cặp chữ: từ sau luôn là tiếng Anh khi đứng ngay sau chữ trước, ví dụ:  tuổi teen   (hoặc  the *  cho mọi từ)
+# Chữ Việt vô nghĩa: một chữ có dấu mỗi dòng, gõ ra chữ đó thì trả về đúng phím đã gõ, ví dụ:  óp
+# Dòng bắt đầu bằng # là ghi chú. Sửa xong hãy khởi động lại Zonkey.
+#
+# File mẫu: Zonkey đọc zonkey-dict.txt, không đọc file này. Chép những dòng cần dùng sang zonkey-dict.txt
+# (cạnh zonkey.exe). Bản cập nhật không bao giờ ghi đè zonkey-dict.txt của bạn.
+#
+# Từ riêng của công ty
+mycompany

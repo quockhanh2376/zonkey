@@ -63,7 +63,8 @@ public:
     // Cặp chữ trong từ điển ("tuổi teen", "have been"): `prev` là chữ đứng trước (chữ thường, có dấu
     // như đã hiện, hoặc phím đã gõ), `word` là phím gõ của từ vừa xong (chữ thường a-z). Trả về true
     // thì từ vừa xong giữ nguyên phím đã gõ. Chỉ xét khi hai từ cách nhau đúng một dấu cách.
-    typedef bool (*ContextLookupFunc)(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen);
+    // `prevIsKeys`: prev là phím đã gõ (không phải chữ đang hiện) – khi đó không xét cặp "the *".
+    typedef bool (*ContextLookupFunc)(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen, bool prevIsKeys);
     ContextLookupFunc OnContextLookup = nullptr;
 
     // Chữ Việt vô nghĩa (tến, óp, thát): `text` là chữ đang hiện, viết thường, có dấu. Trả về true thì

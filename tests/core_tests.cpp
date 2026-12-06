@@ -305,6 +305,20 @@ static void TestPreviousWord() {
     CHECK_EQ(Type(e, "hoj teen "), L"họ tên ");
 }
 
+static void TestWildcardPair() {
+    Cay::TelexEngine e; WireApp(e);
+    // "the *": mọi từ đứng sau the, your, his, her, their, our, this, these, those là tiếng Anh
+    CHECK_EQ(Type(e, "the last the queen his hair their own "), L"the last the queen his hair their own ");
+    CHECK_EQ(Type(e, "The Moon "), L"The Moon ");
+    CHECK_EQ(Type(e, "Traf My Nguyeenx "), L"Trà My Nguyễn ");          // my không có trong luật (tên Trà My)
+    CHECK_EQ(Type(e, "thej car "), L"thẹ cả ");                          // chữ trước phải hiện đúng "the"
+    CHECK_EQ(Type(e, "car "), L"cả ");
+    TechDictionary::ApplyUserText("- the *\n");
+    CHECK_EQ(Type(e, "the car "), L"the cả ");
+    TechDictionary::ApplyUserText("the *\n");
+    CHECK_EQ(Type(e, "gus luis doris aya "), L"gus luis doris aya ");     // gú lúi dói ây: chữ vô nghĩa
+}
+
 static void TestUppercaseHook() {
     Cay::TelexEngine e; WireApp(e);
     // Chữ hoa có dấu thanh rồi gõ w: trước đây cả chữ biến mất (ASW ra rỗng)
@@ -346,6 +360,7 @@ int main(int argc, char** argv) {
     TestDoubleToneEscape();
     TestImpossibleSyllable();
     TestPreviousWord();
+    TestWildcardPair();
     TestUppercaseHook();
     TestMeaningless();
     // TestUserDictionary đổi từ điển nên chạy cuối

@@ -63,6 +63,8 @@ void PrepareUserFile(const std::wstring& dir) {
         "# Zonkey đã có sẵn hơn 1.000 từ IT bên trong. File này để bạn thêm hoặc bỏ bớt.\r\n"
         "# Thêm từ: mỗi dòng một từ (chỉ chữ a-z), ví dụ:  mycompany\r\n"
         "# Bỏ một từ có sẵn (để gõ lại từ tiếng Việt trùng phím): thêm dấu trừ, ví dụ:  -max\r\n"
+        "# Cặp chữ: từ sau luôn là tiếng Anh khi đứng ngay sau chữ trước, ví dụ:  tuổi teen   (hoặc  the *  cho mọi từ)\r\n"
+        "# Chữ Việt vô nghĩa: một chữ có dấu mỗi dòng, gõ ra chữ đó thì trả về đúng phím đã gõ, ví dụ:  óp\r\n"
         "# Dòng bắt đầu bằng # là ghi chú. Sửa xong hãy khởi động lại Zonkey.\r\n";
 
     bool migrated = false;

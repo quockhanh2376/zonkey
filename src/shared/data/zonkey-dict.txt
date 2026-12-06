@@ -1611,6 +1611,17 @@ such as
 so as
 soon as
 well as
+# Dấu * là mọi từ: đứng sau các chữ này luôn là tiếng Anh (the car, his hair, their own).
+# Không có "my" vì tên người Việt hay có chữ My (Trà My Nguyễn).
+the *
+your *
+his *
+her *
+their *
+our *
+this *
+these *
+those *
 #
 # --- Chữ Việt vô nghĩa (06/12/2026): gõ ra chữ nào dưới đây thì trả về đúng phím đã gõ (tiếng Anh) ---
 # Ghi một chữ có dấu mỗi dòng. Lấy từ 15.000 từ tiếng Anh phổ biến mà Zonkey từng gõ ra chữ Việt vô nghĩa.
@@ -1659,6 +1670,11 @@ cỏa
 dỏa
 róa
 kỉa
+gú
+lúi
+dói
+chét
+ây
 #
 # --- Nhóm trùng cách gõ chuẩn của chữ Việt (xoá dòng nào để trả lại chữ Việt đó) ---
 air

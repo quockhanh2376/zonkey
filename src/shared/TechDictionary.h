@@ -24,7 +24,7 @@ void LoadFromText(const std::string& utf8);
 void ApplyUserText(const std::string& utf8);
 
 // Gọi fn(L"chữ_trước từ", bỏ) cho mỗi dòng cặp chữ: "tuổi teen", "have been" (đúng một dấu cách,
-// chữ trước được có dấu, từ sau chỉ chữ a-z). "- tuổi teen" để bỏ một cặp có sẵn.
+// chữ trước được có dấu, từ sau chỉ chữ a-z, hoặc * cho mọi từ). "- tuổi teen" để bỏ một cặp có sẵn.
 void ForEachPair(const std::string& utf8, const std::function<void(const std::wstring&, bool)>& fn);
 
 // Gọi fn(chữ, bỏ) cho mỗi dòng chỉ có một chữ Việt có dấu (tến, óp): chữ Việt vô nghĩa, gõ ra chữ này
@@ -38,7 +38,8 @@ bool IsMeaningless(const wchar_t* text, int len);
 bool Contains(const wchar_t* word, int len);
 
 // Khớp chữ ký Cay::TelexEngine::ContextLookupFunc: cặp (chữ trước, từ) có trong từ điển không.
-bool ContainsPair(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen);
+// Dòng "the *": mọi từ đứng sau chữ the (chữ đang hiện, không xét phím đã gõ khi prevIsKeys).
+bool ContainsPair(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen, bool prevIsKeys);
 
 int Count();
 

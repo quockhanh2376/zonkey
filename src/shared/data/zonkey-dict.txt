@@ -1592,6 +1592,9 @@ toast
 touchid
 workgroup
 #
+# --- Duyệt thêm (06/12/2026): ra chữ Việt vô nghĩa nên luôn là tiếng Anh (teens từng ra tến) ---
+teens
+#
 # --- Nhóm trùng cách gõ chuẩn của chữ Việt (xoá dòng nào để trả lại chữ Việt đó) ---
 air
 bangs

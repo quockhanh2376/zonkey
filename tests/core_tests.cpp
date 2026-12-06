@@ -96,6 +96,7 @@ static void WireApp(Cay::TelexEngine& e) {            // giống cách app nối
     e.OnSpellFix = SpellFix::Lookup;
     e.OnEnglishWord = SpellFix::IsWordLookup;
     e.OnContextLookup = TechDictionary::ContainsPair;
+    e.OnMeaninglessLookup = TechDictionary::IsMeaningless;
 }
 
 static void TestData() {
@@ -251,7 +252,7 @@ static void TestCamelCase() {
 // Gõ hai lần cùng một phím dấu ở cuối từ là thoát ra tiếng Anh, bỏ phím gõ đôi.
 static void TestDoubleToneEscape() {
     Cay::TelexEngine e; WireApp(e);
-    CHECK_EQ(Type(e, "as is us or bar car "), L"á í ú ỏ bả cả ");                  // gõ một phím: chữ Việt
+    CHECK_EQ(Type(e, "as is us or bar car "), L"á í ú or bả cả ");                 // gõ một phím: chữ Việt (ỏ vô nghĩa nên ra or)
     CHECK_EQ(Type(e, "ass iss uss orr barr carr "), L"as is us or bar car ");      // gõ đôi: tiếng Anh
     CHECK_EQ(Type(e, "Ass "), L"As ");
     CHECK_EQ(Type(e, "ass."), L"as.");
@@ -304,6 +305,21 @@ static void TestPreviousWord() {
     CHECK_EQ(Type(e, "hoj teen "), L"họ tên ");
 }
 
+static void TestMeaningless() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "ops ex isn or "), L"ops ex isn or ");             // óp ẽ ín ỏ: chữ Việt vô nghĩa
+    CHECK_EQ(Type(e, "ops."), L"ops.");                                  // dấu câu cũng vậy
+    CHECK_EQ(Type(e, "thats rowan "), L"thats rowan ");                  // không tự sửa lỗi gõ thành that, roan
+    CHECK_EQ(TypeTrace(e, "nawm "), L"n|na|nă|năm|năm ");                // chỉ xét khi hết từ: nă của năm không nháy
+    CHECK_EQ(TypeTrace(e, "ops "), L"o|op|óp|ops ");
+    CHECK_EQ(Type(e, "buns raj usa oops "), L"bún rạ úa ốp ");            // chữ có nghĩa: giữ tiếng Việt
+    CHECK_EQ(Type(e, "Ops "), L"Ops ");                                  // chữ hoa
+    TechDictionary::ApplyUserText("ốp\n- óp\n");                         // người dùng thêm/bỏ chữ vô nghĩa
+    CHECK_EQ(Type(e, "oops ops "), L"oops óp ");
+    TechDictionary::ApplyUserText("- ốp\nóp\n");
+    CHECK_EQ(Type(e, "oops ops "), L"ốp ops ");
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) { printf("usage: zonkey-core-tests <zonkey-dict.txt> <english-words.txt>\n"); return 2; }
     std::string dict = ReadFile(argv[1]), words = ReadFile(argv[2]);
@@ -322,6 +338,7 @@ int main(int argc, char** argv) {
     TestDoubleToneEscape();
     TestImpossibleSyllable();
     TestPreviousWord();
+    TestMeaningless();
     // TestUserDictionary đổi từ điển nên chạy cuối
     TestUserDictionary();
 

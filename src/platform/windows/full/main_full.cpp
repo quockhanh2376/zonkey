@@ -984,6 +984,7 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdL
     TechDictionary::ApplyUserFile(TechDictionary::UserPath());
     g_engine.OnDictLookup = TechDictionary::Contains;
     g_engine.OnContextLookup = TechDictionary::ContainsPair;
+    g_engine.OnMeaninglessLookup = TechDictionary::IsMeaningless;
     g_hookManager->MouseClick = OnMouseClickHook;
 
     // Theo dõi cửa sổ Foreground

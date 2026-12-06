@@ -8,6 +8,7 @@ static const size_t kMaxWordLen = 63; // engine buffer là 64
 
 static std::unordered_set<std::wstring> g_words;
 static std::unordered_set<std::wstring> g_pairs; // "chữ trước" + ' ' + "từ"
+static std::unordered_set<std::wstring> g_meaningless; // chữ Việt vô nghĩa: tến, óp
 
 // Gọi fn(dòng đã cắt khoảng trắng hai đầu và dấu '-' đầu dòng, bỏ) cho mỗi dòng không rỗng, không phải ghi chú.
 static void ForEachLine(const std::string& utf8, const std::function<void(const std::string&, bool)>& fn) {
@@ -88,6 +89,16 @@ void ForEachPair(const std::string& utf8, const std::function<void(const std::ws
     });
 }
 
+void ForEachMeaningless(const std::string& utf8, const std::function<void(const std::wstring&, bool)>& fn) {
+    ForEachLine(utf8, [&](const std::string& line, bool remove) {
+        bool accented = false;
+        for (unsigned char c : line) if (c >= 0x80) accented = true;
+        if (!accented) return;                                   // chữ a-z là từ của từ điển gõ kỹ thuật
+        std::wstring w = Utf8Word(line);                         // có dấu cách thì Utf8Word trả về rỗng
+        if (!w.empty()) fn(w, remove);
+    });
+}
+
 void ApplyUserText(const std::string& utf8) {
     ForEachWord(utf8, [](const std::wstring& w, bool remove) {
         if (remove) g_words.erase(w); else g_words.insert(w);
@@ -95,17 +106,29 @@ void ApplyUserText(const std::string& utf8) {
     ForEachPair(utf8, [](const std::wstring& p, bool remove) {
         if (remove) g_pairs.erase(p); else g_pairs.insert(p);
     });
+    ForEachMeaningless(utf8, [](const std::wstring& m, bool remove) {
+        if (remove) g_meaningless.erase(m); else g_meaningless.insert(m);
+    });
 }
 
 void LoadFromText(const std::string& utf8) {
     g_words.clear();
     g_pairs.clear();
+    g_meaningless.clear();
     ForEachWord(utf8, [](const std::wstring& w, bool remove) {
         if (!remove) g_words.insert(w);
     });
     ForEachPair(utf8, [](const std::wstring& p, bool remove) {
         if (!remove) g_pairs.insert(p);
     });
+    ForEachMeaningless(utf8, [](const std::wstring& m, bool remove) {
+        if (!remove) g_meaningless.insert(m);
+    });
+}
+
+bool IsMeaningless(const wchar_t* text, int len) {
+    if (!text || len <= 0 || g_meaningless.empty()) return false;
+    return g_meaningless.find(std::wstring(text, (size_t)len)) != g_meaningless.end();
 }
 
 bool Contains(const wchar_t* word, int len) {

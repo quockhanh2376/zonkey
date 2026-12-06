@@ -1234,9 +1234,8 @@ static bool SameText(const wchar_t* a, int alen, const wchar_t* b, int blen) {
     return true;
 }
 
-bool TelexEngine::ApplyContext() {
-    if (_ctxTextLen == 0 || !OnContextLookup || _bufferCount == 0) return false;
-    wchar_t raw[MAX_BUFFER];
+bool TelexEngine::RawIfChanged(wchar_t* raw) const {
+    if (_bufferCount == 0) return false;
     bool same = (_textLen == _bufferCount);
     for (int i = 0; i < _bufferCount; i++) {
         if (!IsAlpha(_buffer[i].raw)) return false;
@@ -1244,7 +1243,22 @@ bool TelexEngine::ApplyContext() {
         if (same && ToLowerViet(_text[i]) != raw[i]) same = false;
     }
     raw[_bufferCount] = L'\0';
-    if (same) return false;
+    return !same;
+}
+
+bool TelexEngine::ApplyMeaningless() {
+    wchar_t raw[MAX_BUFFER], low[MAX_BUFFER];
+    if (!OnMeaninglessLookup || !RawIfChanged(raw)) return false;
+    for (int i = 0; i < _textLen; i++) low[i] = ToLowerViet(_text[i]);
+    low[_textLen] = L'\0';
+    if (!OnMeaninglessLookup(low, _textLen)) return false;
+    FallbackToRaw();
+    return true;
+}
+
+bool TelexEngine::ApplyContext() {
+    wchar_t raw[MAX_BUFFER];
+    if (_ctxTextLen == 0 || !OnContextLookup || !RawIfChanged(raw)) return false;
     if (!OnContextLookup(_prevText, _ctxTextLen, raw, _bufferCount) &&
         !(_ctxRawLen > 0 && OnContextLookup(_prevRaw, _ctxRawLen, raw, _bufferCount))) return false;
     FallbackToRaw();
@@ -1441,9 +1455,11 @@ void TelexEngine::EndWordAtPunctuation(bool apostrophe) {
     if (_bufferCount == 0) { ResetFull(); return; }
 
     if (ApplyDictionary()) { CommitWord(); return; }
-    if (!ApplyContext() && !ApplyDoubleToneEscape()) ApplyAutoRestore();
+    bool asTyped = ApplyContext() || ApplyMeaningless();
+    if (!asTyped && !ApplyDoubleToneEscape()) ApplyAutoRestore();
 
-    if (apostrophe) {
+    if (asTyped) {                // giữ đúng như gõ: không tự sửa lỗi gõ
+    } else if (apostrophe) {
         // Dấu nháy đơn có thể nằm giữa từ: không tự sửa lỗi gõ (couldn't không thành could't), nhưng
         // trả "hasn", "doesn", "isn", "wasn"... về đúng chữ khi phần trước chữ n cuối là từ tiếng Anh.
         if (OnEnglishWord && _bufferCount >= 3) {
@@ -1673,9 +1689,10 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
             }
 
             // --- CẶP CHỮ VỚI CHỮ ĐỨNG TRƯỚC, rồi TỰ KHÔI PHỤC TỪ TIẾNG ANH (trước tự sửa lỗi gõ) ---
-            if (!ApplyContext() && !ApplyDoubleToneEscape()) ApplyAutoRestore();
+            bool asTyped = ApplyContext() || ApplyMeaningless();
+            if (!asTyped && !ApplyDoubleToneEscape()) ApplyAutoRestore();
             // --- TỰ SỬA LỖI GÕ TIẾNG ANH (hoàn tác bằng Backspace chỉ sau dấu cách) ---
-            ApplySpellFix(vk == Cay::KeyCode::Space);
+            if (!asTyped) ApplySpellFix(vk == Cay::KeyCode::Space);
             if (vk == Cay::KeyCode::Space) RememberPrevWord();
             CommitWord();
         }
@@ -1724,8 +1741,9 @@ void TelexEngine::OnKeyDown(Cay::KeyEvent& e) {
             if (ApplyDictionary()) {
                 CommitWord();
             } else {
-                if (!ApplyContext() && !ApplyDoubleToneEscape()) ApplyAutoRestore();
-                if (ApplySpellFix(false)) CommitWord();
+                bool asTyped = ApplyContext() || ApplyMeaningless();
+                if (!asTyped && !ApplyDoubleToneEscape()) ApplyAutoRestore();
+                if (!asTyped && ApplySpellFix(false)) CommitWord();
             }
         }
         // Fall through to put punctuation into buffer, maintaining 1-1 backspace mapping

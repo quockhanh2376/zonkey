@@ -66,6 +66,11 @@ public:
     typedef bool (*ContextLookupFunc)(const wchar_t* prev, int prevLen, const wchar_t* word, int wordLen);
     ContextLookupFunc OnContextLookup = nullptr;
 
+    // Chữ Việt vô nghĩa (tến, óp, thát): `text` là chữ đang hiện, viết thường, có dấu. Trả về true thì
+    // từ được trả về đúng phím đã gõ (teens, ops, thats).
+    typedef bool (*MeaninglessFunc)(const wchar_t* text, int len);
+    MeaninglessFunc OnMeaninglessLookup = nullptr;
+
     InjectTextFunc OnInjectText = nullptr;
 
     bool autoRestoreEnabled = true;
@@ -113,6 +118,12 @@ private:
 
     // Từ vừa xong cùng chữ đứng trước là một cặp trong từ điển (OnContextLookup): trả về phím đã gõ.
     bool ApplyContext();
+
+    // Chữ đang hiện là chữ Việt vô nghĩa (OnMeaninglessLookup): trả về phím đã gõ.
+    bool ApplyMeaningless();
+
+    // Phím gõ (chữ thường) vào `raw` khi cả từ chỉ gồm chữ cái và chữ đang hiện khác phím gõ.
+    bool RawIfChanged(wchar_t* raw) const;
 
     // Nhớ từ vừa xong làm chữ đứng trước cho từ sau (gọi trước CommitWord, khi kết thúc bằng dấu cách).
     void RememberPrevWord();

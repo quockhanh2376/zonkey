@@ -27,6 +27,13 @@ void ApplyUserText(const std::string& utf8);
 // chữ trước được có dấu, từ sau chỉ chữ a-z). "- tuổi teen" để bỏ một cặp có sẵn.
 void ForEachPair(const std::string& utf8, const std::function<void(const std::wstring&, bool)>& fn);
 
+// Gọi fn(chữ, bỏ) cho mỗi dòng chỉ có một chữ Việt có dấu (tến, óp): chữ Việt vô nghĩa, gõ ra chữ này
+// thì trả về đúng phím đã gõ. "- tến" để bỏ một chữ có sẵn.
+void ForEachMeaningless(const std::string& utf8, const std::function<void(const std::wstring&, bool)>& fn);
+
+// Khớp chữ ký Cay::TelexEngine::MeaninglessFunc. `text` viết thường, có dấu.
+bool IsMeaningless(const wchar_t* text, int len);
+
 // Khớp chữ ký Cay::TelexEngine::DictLookupFunc. `word` là chữ thường a-z.
 bool Contains(const wchar_t* word, int len);
 

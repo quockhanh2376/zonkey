@@ -1612,6 +1612,54 @@ so as
 soon as
 well as
 #
+# --- Chữ Việt vô nghĩa (06/12/2026): gõ ra chữ nào dưới đây thì trả về đúng phím đã gõ (tiếng Anh) ---
+# Ghi một chữ có dấu mỗi dòng. Lấy từ 15.000 từ tiếng Anh phổ biến mà Zonkey từng gõ ra chữ Việt vô nghĩa.
+# Đã chừa lại chữ có nghĩa: bún, rạ, ráy, úa, ải, ả, nỏ, chóp, nẻo, móm, ể, quít, tẽ, dẽ, ốp.
+tến
+lía
+ỏ
+ín
+ẽ
+sí
+é
+dé
+quể
+thát
+rậ
+õ
+móe
+óp
+ét
+týe
+ỷe
+ạun
+ậy
+ã
+cảy
+tõ
+dá
+rạu
+cấ
+hơie
+ốn
+mỏan
+sỏa
+dẩi
+mỷa
+nă
+tũ
+lỉa
+tỷa
+rơan
+mểa
+dộ
+doén
+nỏa
+cỏa
+dỏa
+róa
+kỉa
+#
 # --- Nhóm trùng cách gõ chuẩn của chữ Việt (xoá dòng nào để trả lại chữ Việt đó) ---
 air
 bangs

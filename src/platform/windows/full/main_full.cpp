@@ -69,13 +69,16 @@ const wchar_t* MacroLookupCallback(const wchar_t* input) {
 }
 
 // Refresh Macro ListBox
-void RefreshMacroList(HWND hDlg) {
+// `hintWhenEmpty`: danh sách trống thì hiện một dòng hướng dẫn (chỉ dùng ở cửa sổ Cấu hình).
+void RefreshMacroList(HWND hDlg, bool hintWhenEmpty = false) {
     HWND hList = GetDlgItem(hDlg, IDC_LST_MACROS);
     SendMessage(hList, LB_RESETCONTENT, 0, 0);
     for (const auto& pair : g_config.macros) {
         std::wstring item = pair.first + L" \x2192 " + pair.second; // Mũi tên ->
         SendMessageW(hList, LB_ADDSTRING, 0, (LPARAM)item.c_str());
     }
+    if (hintWhenEmpty && g_config.macros.empty())
+        SendMessageW(hList, LB_ADDSTRING, 0, (LPARAM)L"(Chưa có từ gõ tắt. Nhấp đúp vào đây để thêm.)");
 }
 
 // Ứng dụng tự nhớ (tắt bằng phím tắt) được hiện kèm hậu tố này để phân biệt với ứng dụng ngoại trừ.
@@ -269,6 +272,7 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
         SendDlgItemMessageW(hDlg, IDC_CHK_EXTRA_INITIALS, BM_SETCHECK, g_config.extraInitials ? BST_CHECKED : BST_UNCHECKED, 0);
         SendDlgItemMessageW(hDlg, IDC_CHK_SPELL_FIX, BM_SETCHECK, g_config.spellFix ? BST_CHECKED : BST_UNCHECKED, 0);
         SendDlgItemMessageW(hDlg, IDC_CHK_RUN_AS_ADMIN, BM_SETCHECK, g_config.runAsAdmin ? BST_CHECKED : BST_UNCHECKED, 0);
+        RefreshMacroList(hDlg, true);
         return (INT_PTR)TRUE;
 
     case WM_COMMAND:
@@ -277,8 +281,10 @@ INT_PTR CALLBACK SettingsDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM 
             SetDlgItemTextW(hDlg, IDC_TXT_HOTKEY, L"[Nhấn phím tắt mới...]");
             SetFocus(GetDlgItem(hDlg, IDC_STATIC)); // Unfocus to avoid editing
         }
-        else if (LOWORD(wParam) == IDC_BTN_OPEN_MACRO) {
+        else if (LOWORD(wParam) == IDC_BTN_OPEN_MACRO ||
+                 (LOWORD(wParam) == IDC_LST_MACROS && HIWORD(wParam) == LBN_DBLCLK)) {
             DialogBoxParamW(g_hInstance, MAKEINTRESOURCEW(IDD_MACRO_DIALOG), hDlg, MacroDlgProc, 0);
+            RefreshMacroList(hDlg, true);
         }
         else if (LOWORD(wParam) == IDC_BTN_OPEN_EXCLUDE) {
             DialogBoxParamW(g_hInstance, MAKEINTRESOURCEW(IDD_EXCLUDE_DIALOG), hDlg, ExcludeDlgProc, 0);

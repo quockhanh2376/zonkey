@@ -220,6 +220,12 @@ static void TestSpellFix() {
     // Văn nói bỏ g: comin không thành coin
     CHECK_EQ(Type(e, "comin tryin sayin makin takin "), L"comin tryin sayin makin takin ");
     CHECK_EQ(Type(e, "recieve untill "), L"receive until ");          // lỗi gõ thật vẫn sửa
+    // Viết tắt không gõ dấu nháy: wasnt không thành want
+    CHECK_EQ(Type(e, "wasnt didnt arent havent hasnt theyre "), L"wasnt didnt arent havent hasnt theyre ");
+    CHECK_EQ(Type(e, "dont cant isnt doesnt youre "), L"dont cant isnt doesnt youre ");
+    // Từ thân mật, văn nói
+    CHECK_EQ(Type(e, "anyways aunty cutie homie hubby thingy yikes gramps shoulda meself moustache fulfil "),
+             L"anyways aunty cutie homie hubby thingy yikes gramps shoulda meself moustache fulfil ");
     CHECK(SpellFix::IsWord(L"colour") && !SpellFix::IsWord(L"colur"));
     e.OnSpellFix = nullptr;
     CHECK_EQ(Type(e, "conect "), L"conect ");

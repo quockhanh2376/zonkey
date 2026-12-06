@@ -66,6 +66,9 @@ static bool IsVariantOfWord(const std::wstring& w) {
     if (EndsWith(w, L"dgement") && replaceAt(w.size() - 5, 1, L"")) return true;         // judgement
     if (EndsWith(w, L"t") && replaceAt(w.size() - 1, 1, L"ed")) return true;             // learnt, spelt
     if (EndsWith(w, L"in") && InList(w + L"g")) return true;                             // comin, tryin
+    // Viết tắt không gõ dấu nháy: wasnt, didnt, havent (was, did, have + n't); theyre, youre.
+    if (EndsWith(w, L"nt") && InList(w.substr(0, w.size() - 2))) return true;
+    if (w == L"theyre" || w == L"youre" || w == L"weve" || w == L"theyve" || w == L"youve") return true;
     return false;
 }
 

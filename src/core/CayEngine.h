@@ -155,6 +155,9 @@ private:
     // và nên bypass xử lý tiếng Việt.
     bool ShouldBypassWord() const;
 
+    // Có chữ hoa đứng sau chữ thường trong từ đang gõ (useState, iPhone): tiếng Việt không viết như vậy.
+    bool HasCamelCase() const;
+
     // Reset internal state mà không gửi input nào.
     void ResetState();
 

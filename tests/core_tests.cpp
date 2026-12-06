@@ -220,6 +220,19 @@ static void TestExtraInitials() {
     CHECK_EQ(Type(e, "zui zer phair "), L"zui zẻ phải ");
 }
 
+// Chữ hoa sau chữ thường trong cùng một từ (camelCase) luôn là tiếng Anh: không phím nào sau đó còn là phím Telex.
+static void TestCamelCase() {
+    Cay::TelexEngine e; WireApp(e);
+    CHECK_EQ(Type(e, "useState "), L"useState ");          // trước đây ueState: S bị coi là gõ lại dấu sắc
+    CHECK_EQ(Type(e, "useEffect "), L"useEffect ");        // trước đây ueEfect
+    CHECK_EQ(Type(e, "useState"), L"useState");            // đúng ngay khi đang gõ
+    CHECK_EQ(Type(e, "useState(0)"), L"useState(0)");
+    CHECK_EQ(Type(e, "useMemo useRef useContext useCallback "), L"useMemo useRef useContext useCallback ");
+    CHECK_EQ(Type(e, "SunAndMoon sunandmoon iPhone getUser "), L"SunAndMoon sunandmoon iPhone getUser ");
+    CHECK_EQ(Type(e, "khoai moon moon hojc "), L"khoai môn môn học ");
+    CHECK_EQ(Type(e, "TOOI DDI HOJC Tooi "), L"TÔI ĐI HỌC Tôi ");   // viết hoa cả từ hay chữ đầu vẫn là tiếng Việt
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) { printf("usage: zonkey-core-tests <zonkey-dict.txt> <english-words.txt>\n"); return 2; }
     std::string dict = ReadFile(argv[1]), words = ReadFile(argv[2]);
@@ -234,6 +247,7 @@ int main(int argc, char** argv) {
     TestRequiredWords();
     TestSpellFix();
     TestExtraInitials();
+    TestCamelCase();
     // TestUserDictionary đổi từ điển nên chạy cuối
     TestUserDictionary();
 

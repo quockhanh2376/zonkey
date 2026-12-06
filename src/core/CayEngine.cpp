@@ -116,7 +116,7 @@ void TelexEngine::ReplayKey(wchar_t ch) {
     _buffer[_bufferCount].output = ch;
     _bufferCount++;
 
-    bool bypass = ShouldBypassWord();
+    bool bypass = ShouldBypassWord() || HasCamelCase();
     bool appliedModifier = false;
 
     bool isDoubleKey = false;
@@ -536,6 +536,16 @@ static bool IsCompleteSyllable(const wchar_t* s, int len, bool extraInitials, bo
 // Trả về true nếu sequence hiện tại trông giống tiếng Anh và nên bypass
 // transform tiếng Việt.
 // ---------------------------------------------------------------------------
+bool TelexEngine::HasCamelCase() const {
+    bool seenLower = false;
+    for (int i = 0; i < _bufferCount; i++) {
+        wchar_t c = _buffer[i].raw;
+        if (c >= L'a' && c <= L'z') seenLower = true;
+        else if (c >= L'A' && c <= L'Z' && seenLower) return true;
+    }
+    return false;
+}
+
 bool TelexEngine::ShouldBypassWord() const {
     if (_bufferCount == 0) return false;
 
@@ -1195,6 +1205,18 @@ bool TelexEngine::ApplyToneMarks(int toneIndex) {
 // ---------------------------------------------------------------------------
 bool TelexEngine::ApplyAutoRestore() {
     if (!autoRestoreEnabled) return false;
+
+    // camelCase: dấu hay chữ bị nuốt trước chữ hoa (us -> ú trong useState) đều trả về đúng phím gõ.
+    if (HasCamelCase()) {
+        bool changed = (_textLen != _bufferCount);
+        for (int i = 0; i < _bufferCount; i++) {
+            if (!IsAlpha(_buffer[i].raw)) return false;
+            if (!changed && _text[i] != _buffer[i].raw) changed = true;
+        }
+        if (!changed) return false;
+        FallbackToRaw();
+        return true;
+    }
 
     if (!CayData::HasVietnameseMark(_text, _textLen)) {
         // Không có dấu, nhưng engine có thể đã nuốt chữ khi gõ đôi phím dấu (affair -> afair, ass -> as).
